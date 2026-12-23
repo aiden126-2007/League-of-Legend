@@ -1,0 +1,2168 @@
+```html
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>리그 오브 단일라인 - 아린 · 요한 · 루시아 · 세라 · 카린</title>
+<style>
+  :root {
+    --bg: #070d1d;
+    --panel: rgba(12, 20, 42, 0.92);
+    --border: rgba(130, 170, 255, 0.28);
+    --text: #eef3ff;
+    --muted: #9eb2db;
+    --accent: #3b82f6;
+    --gold: #f5c542;
+    --blue: #5aa9ff;
+    --red: #ff6b7a;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    overflow: hidden; background: var(--bg); color: var(--text);
+    font-family: 'Pretendard', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  #gameCanvas {
+    display: block; width: 100vw; height: 100vh; cursor: crosshair; outline: none;
+  }
+
+  /* Top Bar (pointer-events: none on container) */
+  .top-bar {
+    position: fixed; top: 8px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 6px 12px; z-index: 20; backdrop-filter: blur(8px);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.45); font-size: 12.5px;
+    pointer-events: none; max-width: calc(100vw - 24px);
+  }
+  .top-bar button, .top-bar select, .top-bar .interactive { pointer-events: auto; }
+  .score-box { font-weight: 800; display: flex; align-items: center; gap: 8px; }
+  .blue { color: var(--blue); }
+  .red { color: var(--red); }
+  .pill {
+    background: rgba(255,255,255,0.08); border: 1px solid var(--border);
+    color: var(--text); padding: 4px 8px; border-radius: 8px; font-size: 12px; cursor: pointer;
+  }
+  .pill.active { background: var(--accent); border-color: #93c5fd; font-weight: 700; }
+  .btn {
+    background: rgba(59,130,246,0.22); border: 1px solid var(--border);
+    color: var(--text); padding: 4px 9px; border-radius: 8px; font-size: 12px; cursor: pointer;
+  }
+  .btn:hover { background: rgba(59,130,246,0.42); }
+  .btn.gold { background: rgba(245,197,66,0.2); border-color: rgba(245,197,66,0.5); color: #ffe07d; }
+  select.pill { background: #14203f; }
+
+  /* Minimap */
+  #minimapWrap {
+    position: fixed; top: 64px; right: 12px; z-index: 18;
+    background: rgba(9, 15, 32, 0.88); border: 1px solid var(--border);
+    border-radius: 12px; padding: 6px; box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+    pointer-events: none;
+  }
+  #minimapCanvas { display: block; width: 168px; height: 112px; border-radius: 8px; }
+
+  /* Bottom Desktop HUD */
+  .hud {
+    position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 12px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 8px 14px; z-index: 15; backdrop-filter: blur(8px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    pointer-events: none;
+  }
+  .hud .skill-slot, .hud .spell-slot { pointer-events: auto; }
+  .champ-badge { min-width: 126px; display: flex; flex-direction: column; gap: 4px; }
+  .champ-name { font-weight: 800; font-size: 13.5px; }
+  .bar { width: 130px; height: 10px; background: rgba(255,255,255,0.12); border-radius: 6px; overflow: hidden; }
+  .bar > div { height: 100%; transition: width 0.08s linear; }
+  .bar.hp > div { background: linear-gradient(90deg, #16a34a, #4ade80); }
+  .bar.mp > div { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+  .skills { display: flex; gap: 7px; align-items: center; }
+  .skill-slot, .spell-slot {
+    width: 48px; height: 48px; border-radius: 10px; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.06); position: relative; display: flex;
+    flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 11px; text-align: center;
+  }
+  .spell-slot { width: 42px; height: 42px; background: rgba(245,197,66,0.12); border-color: rgba(245,197,66,0.45); }
+  .skill-slot .key, .spell-slot .key {
+    position: absolute; top: 2px; left: 4px; font-size: 9.5px; font-weight: 800; color: #b7ccff;
+  }
+  .cd-mask {
+    position: absolute; inset: 0; background: rgba(0,0,0,0.72); border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; color: #fff;
+  }
+  .recast { border-color: #f5c542 !important; box-shadow: 0 0 12px rgba(245,197,66,0.75); }
+  .stats-mini { font-size: 11.5px; color: var(--muted); display: flex; flex-direction: column; gap: 2px; min-width: 115px; max-width: 165px; }
+  .stats-mini b { color: var(--gold); }
+  .inv-line { font-size: 10.5px; color: #dbe7ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Pad Controls */
+  .pad-left, .pad-right {
+    position: fixed; bottom: 16px; z-index: 25; display: none; flex-direction: column; gap: 8px;
+    pointer-events: none;
+  }
+  .pad-left { left: 14px; }
+  .pad-right { right: 14px; align-items: flex-end; }
+  .pad-left button, .pad-right button { pointer-events: auto; }
+  .pad-hint {
+    font-size: 11px; background: rgba(10,16,32,0.86); border: 1px solid var(--border);
+    padding: 4px 8px; border-radius: 8px; color: #bcd0ff; text-align: center;
+  }
+  .dpad-grid {
+    display: grid; grid-template-columns: 74px 74px; grid-template-rows: 60px 60px; gap: 8px;
+  }
+  .pad-btn {
+    border: 1.5px solid rgba(130,170,255,0.48); border-radius: 14px;
+    background: rgba(20,34,68,0.82); color: #eef4ff; font-weight: 800; font-size: 13px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; touch-action: none; backdrop-filter: blur(6px);
+  }
+  .pad-btn span { font-size: 10px; color: #9eb8f0; font-weight: 600; margin-top: 2px; }
+  .pad-btn.active, .pad-btn:active { background: rgba(59,130,246,0.78); transform: scale(0.96); }
+
+  .action-grid {
+    display: grid; grid-template-columns: repeat(4, 54px); gap: 7px; align-items: center;
+  }
+  .act-btn {
+    width: 54px; height: 54px; border-radius: 50%; border: 1.5px solid rgba(130,170,255,0.55);
+    background: rgba(20,34,68,0.85); color: #fff; font-weight: 800; font-size: 13px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; touch-action: none;
+  }
+  .act-btn.aa { background: rgba(245,158,11,0.34); border-color: #fbbf24; font-size: 11px; }
+  .act-btn.ult { background: rgba(168,85,247,0.38); border-color: #c084fc; }
+  .act-btn.spell { background: rgba(234,179,8,0.25); border-color: #facc15; font-size: 11px; }
+  .act-btn .sub { font-size: 9px; color: #cfe0ff; font-weight: 600; }
+
+  /* Overlays */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(5,9,20,0.84); backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center; z-index: 40; padding: 14px;
+  }
+  .modal {
+    width: 100%; max-width: 980px; background: #0f1832; border: 1px solid var(--border);
+    border-radius: 18px; padding: 20px; box-shadow: 0 18px 50px rgba(0,0,0,0.65);
+    max-height: 94vh; overflow-y: auto;
+  }
+  .modal h1 { margin: 0 0 6px; font-size: 24px; }
+  .modal p.sub { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
+  .section-title { font-size: 13px; font-weight: 800; color: #b7ccff; margin: 12px 0 8px; }
+  .champ-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
+  .champ-card {
+    border: 1.5px solid var(--border); border-radius: 12px; padding: 10px;
+    background: rgba(255,255,255,0.04); cursor: pointer; transition: 0.12s;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .champ-card:hover { background: rgba(59,130,246,0.12); }
+  .champ-card.selected { border-color: #60a5fa; background: rgba(59,130,246,0.2); box-shadow: 0 0 0 2px rgba(96,165,250,0.28); }
+  .champ-card.locked { opacity: 0.78; }
+  .champ-card.locked.selected { opacity: 1; border-color: #f5c542; }
+  .auth-bar {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+    border-radius: 12px; padding: 8px 12px; margin-bottom: 12px; font-size: 12.5px;
+  }
+  .auth-avatar {
+    width: 26px; height: 26px; border-radius: 50%; object-fit: cover;
+    border: 1px solid #93c5fd; background: #1e293b;
+  }
+  .auth-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-weight: 700; color: #dbeafe;
+  }
+  .btn-google {
+    background: #fff; color: #1f2937; border: none; border-radius: 8px;
+    padding: 5px 10px; font-size: 12px; font-weight: 800; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn-google:hover { background: #e5e7eb; }
+  .champ-badge-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  }
+  .status-badge {
+    font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 99px;
+    border: 1px solid transparent; white-space: nowrap;
+  }
+  .status-badge.owned { background: rgba(34,197,94,0.2); border-color: rgba(74,222,128,0.55); color: #86efac; }
+  .status-badge.trial { background: rgba(56,189,248,0.2); border-color: rgba(125,211,252,0.55); color: #bae6fd; }
+  .status-badge.claim { background: rgba(245,197,66,0.22); border-color: rgba(250,204,21,0.65); color: #fde047; }
+  .status-badge.locked { background: rgba(148,163,184,0.16); border-color: rgba(148,163,184,0.35); color: #cbd5e1; }
+  .claim-btn {
+    width: 100%; border: none; border-radius: 8px; padding: 5px 8px;
+    background: linear-gradient(90deg, #f59e0b, #eab308); color: #111827;
+    font-size: 11px; font-weight: 800; cursor: pointer; margin-top: 2px;
+  }
+  .claim-btn:hover { filter: brightness(1.08); }
+  .toast-msg {
+    position: fixed; top: 62px; left: 50%; transform: translateX(-50%);
+    background: rgba(15,23,42,0.95); border: 1px solid #f5c542; color: #fef3c7;
+    padding: 8px 14px; border-radius: 10px; font-size: 12.5px; font-weight: 700;
+    z-index: 60; box-shadow: 0 8px 24px rgba(0,0,0,0.5); pointer-events: none;
+  }
+  .c-head { display: flex; align-items: center; gap: 8px; }
+  .c-portrait { width: 42px; height: 42px; border-radius: 10px; background: rgba(0,0,0,0.35); border: 1px solid var(--border); flex-shrink: 0; }
+  .c-title { font-weight: 800; font-size: 14px; }
+  .c-role { font-size: 10.5px; color: #9eb8f0; }
+  .c-stats { font-size: 10.5px; color: #cbd5f5; background: rgba(0,0,0,0.22); padding: 4px 6px; border-radius: 6px; }
+  .champ-card ul { margin: 0; padding-left: 15px; font-size: 10.5px; color: #c7d5f5; line-height: 1.45; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .start-btn {
+    margin-top: 16px; width: 100%; padding: 12px; border: none; border-radius: 12px;
+    background: linear-gradient(90deg, #2563eb, #6366f1); color: #fff; font-size: 16px; font-weight: 800; cursor: pointer;
+  }
+  .shop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 10px; margin-top: 10px; }
+  .item-card {
+    border: 1px solid var(--border); border-radius: 10px; padding: 10px;
+    background: rgba(255,255,255,0.05); cursor: pointer; position: relative;
+  }
+  .item-card:hover { background: rgba(245,197,66,0.12); border-color: rgba(245,197,66,0.5); }
+  .item-stack {
+    position: absolute; top: 8px; right: 8px; background: rgba(59,130,246,0.35);
+    border: 1px solid #93c5fd; color: #fff; font-size: 11px; font-weight: 800;
+    padding: 1px 6px; border-radius: 99px;
+  }
+  .hidden { display: none !important; }
+  @media (max-width: 820px) {
+    .hud { display: none; }
+    #minimapWrap { display: none; }
+    .top-bar { font-size: 11px; padding: 4px 8px; gap: 5px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas" tabindex="0"></canvas>
+
+<!-- Top Bar -->
+<div class="top-bar">
+  <div class="score-box">
+    <span class="blue">아군 <span id="blueKills">0</span></span>
+    <span id="timer">00:00</span>
+    <span class="red"><span id="redKills">0</span> AI</span>
+  </div>
+  <select id="aiLevelTop" class="pill" title="AI 난이도">
+    <option value="1">AI Lv.1 입문</option>
+    <option value="2">AI Lv.2 초보</option>
+    <option value="3" selected>AI Lv.3 보통</option>
+    <option value="4">AI Lv.4 숙련</option>
+    <option value="5">AI Lv.5 마스터</option>
+  </select>
+  <button id="modeMouseTop" class="pill active">우클릭 조작</button>
+  <button id="modePadTop" class="pill">패드 조작</button>
+  <button id="shopBtn" class="btn gold">상점 (P)</button>
+  <button id="muteBtn" class="btn">🔊</button>
+  <button id="restartBtn" class="btn">다시하기</button>
+  <span class="interactive" id="topAuthWrap" style="display:inline-flex;align-items:center;gap:6px;">
+    <button id="topGoogleLoginBtn" class="btn-google">G 로그인</button>
+    <span id="topUserInfo" class="auth-chip hidden">
+      <img id="topUserAvatar" class="auth-avatar" src="https://placehold.co/32x32/1e293b/ffffff?text=U" alt="프로필" />
+      <span id="topUserName"></span>
+    </span>
+    <button id="topLogoutBtn" class="btn hidden">로그아웃</button>
+  </span>
+</div>
+
+<!-- Minimap -->
+<div id="minimapWrap"><canvas id="minimapCanvas" width="168" height="112"></canvas></div>
+
+<!-- Desktop Bottom HUD -->
+<div class="hud" id="desktopHud">
+  <div class="champ-badge">
+    <div class="champ-name" id="hudChampName">아린 Lv.1</div>
+    <div class="bar hp"><div id="hudHpBar" style="width:100%"></div></div>
+    <div class="bar mp"><div id="hudMpBar" style="width:100%"></div></div>
+    <div style="font-size:10px;color:#b9c9ef" id="hudHpText">660 / 660</div>
+  </div>
+  <div class="skills" id="skillBar"></div>
+  <div class="skills">
+    <div class="spell-slot" id="slotF"><span class="key">F</span><div>점멸</div><div class="cd-mask hidden" id="cdF"></div></div>
+    <div class="spell-slot" id="slotB"><span class="key">B</span><div>귀환</div><div class="cd-mask hidden" id="cdB"></div></div>
+  </div>
+  <div class="stats-mini">
+    <div>골드: <b id="hudGold">500</b>G · K/D/CS: <span id="hudKda">0/0/0</span></div>
+    <div>공격/주문: <span id="hudAtk">48</span>/<span id="hudAp">28</span></div>
+    <div class="inv-line" id="hudInv">아이템: 없음</div>
+  </div>
+</div>
+
+<!-- Pad Controls -->
+<div class="pad-left" id="padLeft">
+  <div class="pad-hint">키보드: Home/PgUp/End/PgDn · 넘패드 7/9/1/3 · 방향키</div>
+  <div class="dpad-grid">
+    <button class="pad-btn" data-dir="home">Home<span>↖ 좌상</span></button>
+    <button class="pad-btn" data-dir="pgup">Pg Up<span>↗ 우상</span></button>
+    <button class="pad-btn" data-dir="end">End<span>↙ 좌하</span></button>
+    <button class="pad-btn" data-dir="pgdn">Pg Dn<span>↘ 우하</span></button>
+  </div>
+</div>
+
+<div class="pad-right" id="padRight">
+  <div class="action-grid">
+    <button class="act-btn" id="padQ">Q<span class="sub" id="padQCd">준비</span></button>
+    <button class="act-btn" id="padW">W<span class="sub" id="padWCd">준비</span></button>
+    <button class="act-btn" id="padE">E<span class="sub" id="padECd">준비</span></button>
+    <button class="act-btn ult" id="padR">R<span class="sub" id="padRCd">궁극</span></button>
+    <button class="act-btn spell" id="padF">F<span class="sub" id="padFCd">점멸</span></button>
+    <button class="act-btn spell" id="padB">B<span class="sub">귀환</span></button>
+    <button class="act-btn" id="padShop" style="background:rgba(245,197,66,0.2);border-color:#f5c542;font-size:11px;">상점<span class="sub" id="padGold">500G</span></button>
+    <button class="act-btn aa" id="padAA">공격<span class="sub">자동</span></button>
+  </div>
+</div>
+
+<!-- Start Overlay (ALWAYS visible champion cards) -->
+<div class="overlay" id="startOverlay">
+  <div class="modal">
+    <h1>⚔️ 리그 오브 단일라인 (칼바람 나락 2.5D)</h1>
+    <p class="sub">팀당 포탑 2개(2800 / 3400 HP)를 모두 파괴해야 <b>무적 넥서스(4200 HP)</b>를 공격할 수 있습니다.</p>
+
+    <div class="auth-bar" id="startAuthBar">
+      <button id="startGoogleLoginBtn" class="btn-google">G Google 계정 로그인</button>
+      <span id="startUserInfo" class="auth-chip hidden">
+        <img id="startUserAvatar" class="auth-avatar" src="https://placehold.co/32x32/1e293b/ffffff?text=U" alt="프로필" />
+        <span id="startUserName"></span>
+      </span>
+      <button id="startLogoutBtn" class="btn hidden">로그아웃</button>
+      <span id="authStatusText" style="color:#9eb2db;font-size:12px;">게스트 모드: 기본 체험 챔피언(아린) 플레이 가능 · Google 로그인 시 1종 무료 영구 획득!</span>
+    </div>
+
+    <div class="section-title">1. 내 챔피언 선택 (5종)</div>
+    <div class="champ-cards" id="champSelectGrid">
+      <div class="champ-card selected" data-id="arin">
+        <div class="c-head">
+          <svg class="c-portrait" viewBox="0 0 48 48">
+            <defs>
+              <radialGradient id="arinOrb" cx="40%" cy="35%" r="60%"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="100%" stop-color="#38bdf8"/></radialGradient>
+            </defs>
+            <rect width="48" height="48" fill="#23122d"/>
+            <path d="M8,36 Q4,20 14,22 Q10,32 16,38" fill="#fce7f3" opacity="0.85"/>
+            <path d="M10,20 L15,5 L22,17 Z" fill="#2e1a47" stroke="#f9a8d4" stroke-width="1"/>
+            <path d="M13,18 L15.5,9 L19,17 Z" fill="#f472b6"/>
+            <path d="M26,17 L33,5 L38,20 Z" fill="#2e1a47" stroke="#f9a8d4" stroke-width="1"/>
+            <path d="M29,17 L32.5,9 L35,18 Z" fill="#f472b6"/>
+            <path d="M12,24 Q24,9 36,24 L38,44 L10,44 Z" fill="#312e81"/>
+            <circle cx="24" cy="24" r="10.5" fill="#ffe6f0"/>
+            <path d="M13,22 Q24,13 35,22 Q29,15 24,15 Q19,15 13,22Z" fill="#1e1b4b"/>
+            <circle cx="20" cy="25" r="1.8" fill="#be185d"/><circle cx="28" cy="25" r="1.8" fill="#be185d"/>
+            <path d="M16,36 L24,33 L32,36 L34,46 L14,46 Z" fill="#fff"/>
+            <path d="M18,36 L24,39 L30,36" fill="none" stroke="#e11d48" stroke-width="2.2"/>
+            <rect x="17" y="41" width="14" height="3" fill="#f5c542"/>
+            <circle cx="38" cy="33" r="6" fill="url(#arinOrb)"/>
+            <circle cx="36" cy="31" r="2" fill="#fff" opacity="0.8"/>
+          </svg>
+          <div><div class="c-title">아린 <small style="color:#ff9cd3">(아리 기반)</small></div><div class="c-role">마법사 / 암살자</div></div>
+        </div>
+        <div class="c-stats">HP 660 · 공격 46 · 주문 28 · 사거리 270</div>
+        <ul>
+          <li><b>Q 현혹의 구슬:</b> 왕복 관통(복귀 고정피해)</li>
+          <li><b>W 여우불:</b> 주변 적 자동 추적 3발</li>
+          <li><b>E 매혹:</b> 적중 시 아린 쪽으로 끌려옴 + ♥</li>
+          <li><b>R 혼령 질주:</b> 최대 3단 돌진 타격</li>
+        </ul>
+      </div>
+
+      <div class="champ-card" data-id="yohan">
+        <div class="c-head">
+          <svg class="c-portrait" viewBox="0 0 48 48">
+            <rect width="48" height="48" fill="#131829"/>
+            <line x1="6" y1="42" x2="40" y2="8" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"/>
+            <line x1="10" y1="44" x2="44" y2="16" stroke="#ef4444" stroke-width="2.8" stroke-linecap="round"/>
+            <path d="M16,12 Q8,18 10,30 L16,24 Z" fill="#0f172a"/>
+            <circle cx="24" cy="23" r="10.5" fill="#f8d8c8"/>
+            <path d="M13,20 Q24,7 35,20 L33,24 L15,24 Z" fill="#1e293b"/>
+            <path d="M14,20 L25,20 L23,27 L15,26 Z" fill="#f8fafc"/>
+            <path d="M16,22 L23,22 L21,25 L16,24 Z" fill="#dc2626"/>
+            <circle cx="28" cy="25" r="1.7" fill="#1e293b"/>
+            <path d="M11,36 L24,32 L37,36 L39,46 L9,46 Z" fill="#1e293b" stroke="#64748b" stroke-width="1"/>
+            <path d="M17,33 L24,39 L31,33" fill="none" stroke="#94a3b8" stroke-width="2"/>
+            <rect x="14" y="40" width="20" height="3.2" fill="#dc2626"/>
+          </svg>
+          <div><div class="c-title">요한 <small style="color:#cbd5e1">(요네 기반)</small></div><div class="c-role">전사 / 암살자</div></div>
+        </div>
+        <div class="c-stats">HP 760 · 공격 58 · 주문 10 · 사거리 120</div>
+        <ul>
+          <li><b>Q 필멸의 검:</b> 2스택 후 돌풍 에어본</li>
+          <li><b>W 영혼 가르기:</b> 부채꼴 베기 + 보호막</li>
+          <li><b>E 영혼 해방:</b> 돌진 후 재시전 잔상 복귀</li>
+          <li><b>R 운명봉인:</b> 직선 순간이동 강타</li>
+        </ul>
+      </div>
+
+      <div class="champ-card" data-id="lucia">
+        <div class="c-head">
+          <svg class="c-portrait" viewBox="0 0 48 48">
+            <rect width="48" height="48" fill="#1f1e14"/>
+            <path d="M10,36 L24,30 L38,36 L40,46 L8,46 Z" fill="#1d4ed8"/>
+            <path d="M13,34 Q24,26 35,34 L34,46 L14,46 Z" fill="#f8fafc"/>
+            <path d="M17,34 L24,42 L31,34" fill="none" stroke="#eab308" stroke-width="2.2"/>
+            <path d="M12,24 Q10,40 16,42" fill="#facc15"/>
+            <path d="M36,24 Q38,40 32,42" fill="#facc15"/>
+            <circle cx="24" cy="24" r="10.5" fill="#fff1e0"/>
+            <path d="M12,22 Q24,6 36,22 Q30,13 24,13 Q18,13 12,22Z" fill="#fde047"/>
+            <circle cx="20" cy="25" r="1.8" fill="#1e3a8a"/><circle cx="28" cy="25" r="1.8" fill="#1e3a8a"/>
+            <line x1="39" y1="44" x2="39" y2="12" stroke="#eab308" stroke-width="3"/>
+            <polygon points="39,4 43,12 39,17 35,12" fill="#fef08a" stroke="#eab308" stroke-width="1"/>
+            <circle cx="39" cy="11" r="2.2" fill="#fff"/>
+          </svg>
+          <div><div class="c-title">루시아 <small style="color:#fde047">(럭스 기반)</small></div><div class="c-role">포킹 마법사</div></div>
+        </div>
+        <div class="c-stats">HP 620 · 공격 42 · 주문 34 · 사거리 295</div>
+        <ul>
+          <li><b>Q 빛의 속박:</b> 최대 2인 관통 속박</li>
+          <li><b>W 프리즘 보호막:</b> 자신 보호막 부여</li>
+          <li><b>E 광휘의 특이점:</b> 비행 후 적 진입 시 자동 폭발</li>
+          <li><b>R 최후의 섬광:</b> 초장거리 관통 레이저</li>
+        </ul>
+      </div>
+
+      <div class="champ-card" data-id="sera">
+        <div class="c-head">
+          <svg class="c-portrait" viewBox="0 0 48 48">
+            <rect width="48" height="48" fill="#231233"/>
+            <ellipse cx="24" cy="43" rx="18" ry="4" fill="#cbd5e1" opacity="0.55"/>
+            <path d="M8,40 Q10,8 24,8 Q38,8 40,40 Z" fill="#c084fc"/>
+            <path d="M12,38 Q12,12 24,10 Q36,12 36,38" fill="#f472b6" opacity="0.8"/>
+            <circle cx="24" cy="24" r="10.5" fill="#ffedf6"/>
+            <path d="M13,22 Q24,12 35,22 Q29,14 24,14 Q19,14 13,22Z" fill="#f9a8d4"/>
+            <polygon points="31,13 32.5,16.5 36,17 33,19.5 34,23 31,21 28,23 29,19.5 26,17 29.5,16.5" fill="#38bdf8"/>
+            <circle cx="20" cy="25" r="1.8" fill="#6b21a8"/><circle cx="28" cy="25" r="1.8" fill="#6b21a8"/>
+            <path d="M15,35 L33,35 L35,44 L13,44 Z" fill="#f5d0fe"/>
+            <line x1="37" y1="42" x2="37" y2="30" stroke="#e2e8f0" stroke-width="2.2"/>
+            <circle cx="37" cy="28" r="3" fill="#38bdf8" stroke="#fff" stroke-width="1"/>
+          </svg>
+          <div><div class="c-title">세라 <small style="color:#f0abfc">(세라핀 기반)</small></div><div class="c-role">마법사 / 서포터</div></div>
+        </div>
+        <div class="c-stats">HP 640 · 공격 40 · 주문 32 · 사거리 290</div>
+        <ul>
+          <li><b>패시브 메아리:</b> 3회째 스킬 이중 발동</li>
+          <li><b>Q 고음:</b> 범위 음파 피해(저체력 추가)</li>
+          <li><b>W 소리굽쇠:</b> 보호막 + 이속 + 회복</li>
+          <li><b>E 비트 드롭:</b> 둔화/속박 · <b>R 앙코르:</b> 매혹</li>
+        </ul>
+      </div>
+
+      <div class="champ-card" data-id="karin">
+        <div class="c-head">
+          <svg class="c-portrait" viewBox="0 0 48 48">
+            <rect width="48" height="48" fill="#171029"/>
+            <path d="M5,14 L17,22 L11,29 Z" fill="#3b0764" stroke="#a855f7" stroke-width="1.2"/>
+            <circle cx="10" cy="19" r="2.2" fill="#e879f9"/>
+            <path d="M43,14 L31,22 L37,29 Z" fill="#3b0764" stroke="#a855f7" stroke-width="1.2"/>
+            <circle cx="38" cy="19" r="2.2" fill="#e879f9"/>
+            <path d="M12,24 Q24,6 36,24 L37,43 L11,43 Z" fill="#1e1b4b"/>
+            <circle cx="24" cy="24" r="10.2" fill="#f7d7c4"/>
+            <path d="M13,22 Q24,11 35,22 Q30,14 24,14 Q18,14 13,22Z" fill="#0f172a"/>
+            <circle cx="20" cy="25" r="1.8" fill="#581c87"/><circle cx="28" cy="25" r="1.8" fill="#581c87"/>
+            <path d="M13,34 L24,39 L35,34 L36,46 L12,46 Z" fill="#4c1d95" stroke="#c084fc" stroke-width="1"/>
+            <line x1="16" y1="36" x2="24" y2="42" stroke="#e879f9" stroke-width="1.6"/>
+            <line x1="32" y1="36" x2="24" y2="42" stroke="#e879f9" stroke-width="1.6"/>
+          </svg>
+          <div><div class="c-title">카린 <small style="color:#c084fc">(카이사 기반)</small></div><div class="c-role">원거리 딜러</div></div>
+        </div>
+        <div class="c-stats">HP 650 · 공격 54 · 주문 18 · 사거리 265</div>
+        <ul>
+          <li><b>Q 이케시아 폭우:</b> 주변 적 유도 6발</li>
+          <li><b>W 공허추적자:</b> 장거리 플라즈마 탄</li>
+          <li><b>E 고속 충전:</b> 이동/공격속도 대폭 증가</li>
+          <li><b>R 사냥본능:</b> 보호막 + 적 근처 순간이동</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="section-title">2. 상대 AI & 조작법 설정</div>
+    <div class="row">
+      <select id="aiLevelStart" class="pill">
+        <option value="1">AI Lv.1 (입문)</option>
+        <option value="2">AI Lv.2 (초보)</option>
+        <option value="3" selected>AI Lv.3 (보통)</option>
+        <option value="4">AI Lv.4 (숙련)</option>
+        <option value="5">AI Lv.5 (마스터)</option>
+      </select>
+      <select id="aiChampStart" class="pill">
+        <option value="random" selected>AI 챔피언: 랜덤</option>
+        <option value="arin">AI: 아린 (아리 기반)</option>
+        <option value="yohan">AI: 요한 (요네 기반)</option>
+        <option value="lucia">AI: 루시아 (럭스 기반)</option>
+        <option value="sera">AI: 세라 (세라핀 기반)</option>
+        <option value="karin">AI: 카린 (카이사 기반)</option>
+      </select>
+      <button id="modeMouseStart" class="pill active">우클릭 조작 (이동·공격 + Q/W/E/R/F/B)</button>
+      <button id="modePadStart" class="pill">패드 조작 (Home/PgUp/End/PgDn · 넘패드 7/9/1/3 · 방향키)</button>
+    </div>
+
+    <button class="start-btn" id="startGameBtn">전투 시작</button>
+  </div>
+</div>
+
+<!-- Shop Overlay -->
+<div class="overlay hidden" id="shopOverlay">
+  <div class="modal" style="max-width:640px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <h1 style="font-size:20px;margin:0;">🛒 상점 (중복 구매 가능)</h1>
+      <button class="btn" id="closeShopBtn">닫기 (P/Esc)</button>
+    </div>
+    <p class="sub" style="margin-top:6px;">보유 골드: <b id="shopGold" style="color:var(--gold)">500</b>G · 같은 아이템을 제한 없이 여러 개 구매할 수 있습니다.</p>
+    <div class="shop-grid" id="shopGrid"></div>
+  </div>
+</div>
+
+<!-- End Overlay -->
+<div class="overlay hidden" id="endOverlay">
+  <div class="modal" style="max-width:420px;text-align:center;">
+    <h1 id="endTitle">승리!</h1>
+    <p class="sub" id="endDesc">적의 넥서스를 파괴했습니다.</p>
+    <button class="start-btn" id="playAgainBtn">다시 시작</button>
+  </div>
+</div>
+
+<div id="toastMsg" class="toast-msg hidden"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+(() => {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const miniCanvas = document.getElementById('minimapCanvas');
+  const mctx = miniCanvas.getContext('2d');
+
+  // --- Diagonal 2.5D World (Bottom-Left Blue -> Top-Right Red) ---
+  const MAP_W = 2400;
+  const MAP_H = 1400;
+  const P0 = { x: 240, y: MAP_H - 220 };
+  const P1 = { x: MAP_W - 240, y: 220 };
+  const LINE_DX = P1.x - P0.x;
+  const LINE_DY = P1.y - P0.y;
+  const LANE_LEN = Math.hypot(LINE_DX, LINE_DY);
+  const UX = LINE_DX / LANE_LEN;
+  const UY = LINE_DY / LANE_LEN;
+  const NX = -UY;
+  const NY = UX;
+  const LANE_HALF_W = 190;
+  const ANGLE = Math.atan2(LINE_DY, LINE_DX);
+
+  function lanePos(t, lateral = 0) {
+    return { x: P0.x + UX * (t * LANE_LEN) + NX * lateral, y: P0.y + UY * (t * LANE_LEN) + NY * lateral };
+  }
+  function clampToLane(x, y) {
+    const rx = x - P0.x, ry = y - P0.y;
+    let s = rx * UX + ry * UY;
+    let d = rx * NX + ry * NY;
+    s = Math.max(-40, Math.min(LANE_LEN + 40, s));
+    d = Math.max(-LANE_HALF_W, Math.min(LANE_HALF_W, d));
+    return { x: P0.x + UX * s + NX * d, y: P0.y + UY * s + NY * d };
+  }
+
+  // --- Audio ---
+  let muted = false;
+  let audioCtx = null;
+  function beep(freq = 440, dur = 0.08, type = 'triangle', vol = 0.06) {
+    if (muted) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + dur);
+    } catch {}
+  }
+
+  // --- Champions (balanced lower damage) ---
+  const CHAMP_DEFS = {
+    arin: {
+      id: 'arin', name: '아린', color: '#ff66b5',
+      hp: 660, mp: 420, atk: 46, ap: 28, speed: 245, range: 270,
+      cd: [5.5, 6.5, 10.5, 32], cost: [50, 38, 55, 95], labels: ['구슬', '여우불', '매혹', '질주']
+    },
+    yohan: {
+      id: 'yohan', name: '요한', color: '#e2e8f0',
+      hp: 760, mp: 200, atk: 58, ap: 10, speed: 255, range: 120,
+      cd: [3.2, 7.5, 13, 36], cost: [0, 0, 0, 0], labels: ['검격', '가르기', '해방', '봉인']
+    },
+    lucia: {
+      id: 'lucia', name: '루시아', color: '#fde047',
+      hp: 620, mp: 480, atk: 42, ap: 34, speed: 238, range: 295,
+      cd: [7.5, 8.5, 8.0, 29], cost: [48, 52, 60, 95], labels: ['속박', '보호막', '특이점', '섬광']
+    },
+    sera: {
+      id: 'sera', name: '세라', color: '#f0abfc',
+      hp: 640, mp: 490, atk: 40, ap: 32, speed: 240, range: 290,
+      cd: [6.0, 10.5, 9.0, 34], cost: [48, 60, 52, 100], labels: ['고음', '소리굽쇠', '비트드롭', '앙코르']
+    },
+    karin: {
+      id: 'karin', name: '카린', color: '#c084fc',
+      hp: 650, mp: 360, atk: 54, ap: 18, speed: 248, range: 265,
+      cd: [6.0, 9.5, 11.0, 34], cost: [45, 50, 35, 90], labels: ['폭우', '추적자', '충전', '사냥본능']
+    }
+  };
+
+  const SHOP_ITEMS = [
+    { id: 'sword', name: '롱소드', price: 350, desc: '공격력 +14', apply: p => { p.atk += 14; } },
+    { id: 'tome', name: '증폭의 고서', price: 400, desc: '주문력 +22', apply: p => { p.ap += 22; } },
+    { id: 'boots', name: '신속의 장화', price: 300, desc: '이동속도 +26', apply: p => { p.speed += 26; } },
+    { id: 'ruby', name: '루비 수정', price: 400, desc: '최대 체력 +180', apply: p => { p.maxHp += 180; p.hp += 180; } },
+    { id: 'bf', name: '대검', price: 900, desc: '공격력 +38', apply: p => { p.atk += 38; } },
+    { id: 'rabadon', name: '마법사의 모자', price: 1050, desc: '주문력 +60', apply: p => { p.ap += 60; } }
+  ];
+
+  // --- State ---
+  let controlMode = 'mouse';
+  let selectedChamp = 'arin';
+  let aiLevel = 3;
+  let aiChampChoice = 'random';
+  let running = false, gameOver = false, shopOpen = false;
+  let elapsed = 0, waveTimer = 2, relicTimer = 18;
+  let blueKills = 0, redKills = 0, playerDeaths = 0, playerCs = 0;
+  let cam = { x: P0.x, y: P0.y };
+  const pressedDirs = new Set();
+  const mouseWorld = { x: MAP_W / 2, y: MAP_H / 2 };
+
+  let player = null, aiHero = null;
+  let units = [], structures = [], projectiles = [], zones = [], beams = [], particles = [], relics = [], floatTexts = [], moveMarkers = [];
+
+  // --- Toast Helper (alert/confirm 대체) ---
+  let toastTimer = null;
+  function showToast(msg, duration = 2600) {
+    const el = document.getElementById('toastMsg');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add('hidden'), duration);
+  }
+
+  // --- Firebase Auth + Firestore (계정별 챔피언 1종 무료 획득) ---
+  const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+  let firebaseReady = false;
+  let auth = null;
+  let db = null;
+  let currentUser = null;
+  let ownedChamps = ['arin']; // 게스트 기본 체험 챔피언
+  let hasClaimedFree = false;
+  const DEFAULT_AVATAR = 'https://placehold.co/32x32/1e293b/ffffff?text=U';
+
+  try {
+    if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+      const firebaseConfig = JSON.parse(__firebase_config);
+      const fbApp = initializeApp(firebaseConfig);
+      auth = getAuth(fbApp);
+      db = getFirestore(fbApp);
+      firebaseReady = true;
+    }
+  } catch (err) {
+    console.warn('Firebase 초기화 생략 (데모/로컬 모드 동작):', err);
+    firebaseReady = false;
+  }
+
+  function getDemoStorageKey() {
+    return `lol_singlelane_demo_${currentUser ? currentUser.uid : 'guest'}`;
+  }
+
+  async function loadUserChampionData() {
+    if (!currentUser) {
+      ownedChamps = ['arin'];
+      hasClaimedFree = false;
+      updateChampCardsUI();
+      updateAuthUI();
+      return;
+    }
+    if (firebaseReady && db) {
+      try {
+        const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'profile', 'champions');
+        const snap = await getDoc(ref);
+        if (snap.exists()) {
+          const data = snap.data();
+          ownedChamps = Array.isArray(data.ownedChamps) && data.ownedChamps.length ? data.ownedChamps : [];
+          hasClaimedFree = Boolean(data.hasClaimedFree);
+        } else {
+          ownedChamps = [];
+          hasClaimedFree = false;
+        }
+      } catch (err) {
+        console.warn('Firestore 로드 실패 (로컬 폴백 사용):', err);
+        ownedChamps = [];
+        hasClaimedFree = false;
+      }
+    } else {
+      try {
+        const saved = JSON.parse(localStorage.getItem(getDemoStorageKey()) || 'null');
+        ownedChamps = saved && Array.isArray(saved.ownedChamps) ? saved.ownedChamps : [];
+        hasClaimedFree = Boolean(saved && saved.hasClaimedFree);
+      } catch {
+        ownedChamps = [];
+        hasClaimedFree = false;
+      }
+    }
+    if (ownedChamps.length > 0 && !ownedChamps.includes(selectedChamp)) {
+      selectedChamp = ownedChamps[0];
+    }
+    updateChampCardsUI();
+    updateAuthUI();
+  }
+
+  async function claimFreeChampion(champId) {
+    if (!currentUser) {
+      showToast('먼저 Google 계정으로 로그인해 주세요.');
+      return;
+    }
+    if (hasClaimedFree) {
+      showToast('이미 1회 무료 챔피언을 획득했습니다.');
+      return;
+    }
+    const def = CHAMP_DEFS[champId];
+    if (!def) return;
+
+    ownedChamps = [champId];
+    hasClaimedFree = true;
+    selectedChamp = champId;
+
+    if (firebaseReady && db) {
+      try {
+        const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'profile', 'champions');
+        await setDoc(ref, {
+          ownedChamps,
+          hasClaimedFree: true,
+          claimedChampId: champId,
+          updatedAt: Date.now()
+        }, { merge: true });
+        showToast(`${def.name} 챔피언을 계정으로 영구 획득했습니다!`);
+      } catch (err) {
+        console.warn('Firestore 저장 실패 (로컬 폴백 저장):', err);
+        try { localStorage.setItem(getDemoStorageKey(), JSON.stringify({ ownedChamps, hasClaimedFree: true })); } catch {}
+        showToast(`${def.name} 획득 완료 (로컬 임시 저장)`);
+      }
+    } else {
+      try { localStorage.setItem(getDemoStorageKey(), JSON.stringify({ ownedChamps, hasClaimedFree: true })); } catch {}
+      showToast(`${def.name} 획득 완료 (데모/로컬 모드 저장)`);
+    }
+    beep(880, 0.14, 'sine', 0.08);
+    updateChampCardsUI();
+    updateAuthUI();
+  }
+
+  async function handleGoogleLogin() {
+    if (firebaseReady && auth) {
+      try {
+        const provider = new GoogleAuthProvider();
+        await signInWithPopup(auth, provider);
+        showToast('Google 계정으로 로그인되었습니다!');
+      } catch (err) {
+        console.warn('Google 로그인 실패:', err);
+        showToast('Google 로그인에 실패했거나 취소되었습니다.');
+      }
+    } else {
+      // GitHub Pages / 로컬 미연결 환경 안전 폴백 (데모 계정 로그인)
+      currentUser = {
+        uid: 'demo-local-user',
+        displayName: '게스트 플레이어 (데모)',
+        photoURL: DEFAULT_AVATAR
+      };
+      showToast('데모/로컬 모드로 로그인했습니다. (챔피언 1종 무료 획득 가능)');
+      await loadUserChampionData();
+    }
+  }
+
+  async function handleLogout() {
+    if (firebaseReady && auth && currentUser && currentUser.uid !== 'demo-local-user') {
+      try { await signOut(auth); } catch {}
+    }
+    currentUser = null;
+    selectedChamp = 'arin';
+    await loadUserChampionData();
+    showToast('로그아웃되었습니다. 게스트 체험 모드로 전환됩니다.');
+  }
+
+  function updateAuthUI() {
+    const loggedIn = Boolean(currentUser);
+    const displayName = currentUser ? (currentUser.displayName || '소환사') : '';
+    const avatarUrl = (currentUser && currentUser.photoURL) ? currentUser.photoURL : DEFAULT_AVATAR;
+
+    ['topGoogleLoginBtn', 'startGoogleLoginBtn'].forEach(id => {
+      document.getElementById(id).classList.toggle('hidden', loggedIn);
+    });
+    ['topUserInfo', 'startUserInfo', 'topLogoutBtn', 'startLogoutBtn'].forEach(id => {
+      document.getElementById(id).classList.toggle('hidden', !loggedIn);
+    });
+    if (loggedIn) {
+      document.getElementById('topUserName').textContent = displayName;
+      document.getElementById('startUserName').textContent = displayName;
+      document.getElementById('topUserAvatar').src = avatarUrl;
+      document.getElementById('startUserAvatar').src = avatarUrl;
+    }
+
+    const statusEl = document.getElementById('authStatusText');
+    if (!loggedIn) {
+      statusEl.textContent = firebaseReady
+        ? '게스트 모드: 기본 체험(아린) 플레이 가능 · Google 로그인 시 1종 무료 영구 획득!'
+        : '데모/로컬 모드 (Firebase 미연결): 로그인 버튼으로 체험 획득을 테스트할 수 있습니다.';
+    } else if (!hasClaimedFree) {
+      statusEl.textContent = '🎁 아직 무료 챔피언을 받지 않았습니다! 아래 5종 중 원하는 1종을 획득하세요.';
+    } else {
+      const ownedName = CHAMP_DEFS[ownedChamps[0]] ? CHAMP_DEFS[ownedChamps[0]].name : '';
+      statusEl.textContent = `✅ 보유 챔피언: ${ownedName} (1회 무료 획득 완료)`;
+    }
+  }
+
+  function updateChampCardsUI() {
+    document.querySelectorAll('.champ-card').forEach(card => {
+      const id = card.dataset.id;
+      const isOwned = ownedChamps.includes(id);
+      const isGuestTrial = !currentUser && id === 'arin';
+      const canClaim = Boolean(currentUser) && !hasClaimedFree;
+      const playable = isOwned || isGuestTrial;
+
+      card.classList.toggle('selected', id === selectedChamp);
+      card.classList.toggle('locked', !playable);
+
+      let row = card.querySelector('.champ-badge-row');
+      if (!row) {
+        row = document.createElement('div');
+        row.className = 'champ-badge-row';
+        card.insertBefore(row, card.firstChild);
+      }
+      if (isOwned && currentUser) {
+        row.innerHTML = `<span class="status-badge owned">✓ 보유 중</span>`;
+      } else if (isGuestTrial) {
+        row.innerHTML = `<span class="status-badge trial">체험 가능</span>`;
+      } else if (canClaim) {
+        row.innerHTML = `<span class="status-badge claim">1회 무료 획득 가능</span>`;
+      } else {
+        row.innerHTML = `<span class="status-badge locked">🔒 잠금</span>`;
+      }
+
+      let btn = card.querySelector('.claim-btn');
+      if (canClaim) {
+        if (!btn) {
+          btn = document.createElement('button');
+          btn.className = 'claim-btn';
+          btn.textContent = '내 챔피언으로 획득하기';
+          btn.addEventListener('click', e => {
+            e.stopPropagation();
+            claimFreeChampion(id);
+          });
+          card.appendChild(btn);
+        }
+      } else if (btn) {
+        btn.remove();
+      }
+    });
+  }
+
+  if (firebaseReady && auth) {
+    onAuthStateChanged(auth, async user => {
+      currentUser = user || null;
+      await loadUserChampionData();
+    });
+  } else {
+    updateChampCardsUI();
+    updateAuthUI();
+  }
+
+  // --- UI Wiring ---
+  document.getElementById('topGoogleLoginBtn').onclick = () => handleGoogleLogin();
+  document.getElementById('startGoogleLoginBtn').onclick = () => handleGoogleLogin();
+  document.getElementById('topLogoutBtn').onclick = () => handleLogout();
+  document.getElementById('startLogoutBtn').onclick = () => handleLogout();
+
+  document.querySelectorAll('.champ-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const id = card.dataset.id;
+      const playable = ownedChamps.includes(id) || (!currentUser && id === 'arin');
+      if (!playable) {
+        if (!currentUser) {
+          showToast('Google 로그인 후 5종 중 원하는 챔피언 1종을 무료로 획득하세요!');
+        } else if (!hasClaimedFree) {
+          showToast('카드의 [내 챔피언으로 획득하기] 버튼을 눌러 무료로 획득하세요!');
+        } else {
+          showToast('이미 다른 챔피언을 무료 획득하여 잠겨 있습니다.');
+        }
+        return;
+      }
+      selectedChamp = id;
+      updateChampCardsUI();
+    });
+  });
+
+  function renderShop() {
+    const grid = document.getElementById('shopGrid');
+    grid.innerHTML = '';
+    SHOP_ITEMS.forEach(item => {
+      const cnt = (player && player.items[item.id]) ? player.items[item.id] : 0;
+      const div = document.createElement('div');
+      div.className = 'item-card';
+      div.innerHTML = `${cnt > 0 ? `<span class="item-stack">x${cnt}</span>` : ''}
+        <div style="font-weight:800;font-size:14px;">${item.name}</div>
+        <div style="font-size:12px;color:#b8cbf5;margin:4px 0;">${item.desc}</div>
+        <div style="font-weight:800;color:var(--gold);font-size:13px;">${item.price}G</div>`;
+      div.onclick = () => {
+        if (!player || player.gold < item.price) return;
+        player.gold -= item.price;
+        player.items[item.id] = (player.items[item.id] || 0) + 1;
+        item.apply(player);
+        addFloatText(player.x, player.y - 46, `${item.name} 구매!`, '#ffe07d');
+        beep(700, 0.08, 'sine', 0.07);
+        renderShop();
+        updateHud();
+      };
+      grid.appendChild(div);
+    });
+  }
+
+  function setControlMode(mode) {
+    controlMode = mode;
+    ['modeMouseStart', 'modeMouseTop'].forEach(id => document.getElementById(id).classList.toggle('active', mode === 'mouse'));
+    ['modePadStart', 'modePadTop'].forEach(id => document.getElementById(id).classList.toggle('active', mode === 'pad'));
+    const show = mode === 'pad' && running && !gameOver;
+    document.getElementById('padLeft').style.display = show ? 'flex' : 'none';
+    document.getElementById('padRight').style.display = show ? 'flex' : 'none';
+    if (mode !== 'pad') pressedDirs.clear();
+  }
+
+  document.getElementById('modeMouseStart').onclick = () => setControlMode('mouse');
+  document.getElementById('modePadStart').onclick = () => setControlMode('pad');
+  document.getElementById('modeMouseTop').onclick = () => setControlMode('mouse');
+  document.getElementById('modePadTop').onclick = () => setControlMode('pad');
+  document.getElementById('aiLevelStart').onchange = e => { aiLevel = Number(e.target.value); document.getElementById('aiLevelTop').value = String(aiLevel); };
+  document.getElementById('aiLevelTop').onchange = e => { aiLevel = Number(e.target.value); document.getElementById('aiLevelStart').value = String(aiLevel); };
+  document.getElementById('aiChampStart').onchange = e => { aiChampChoice = e.target.value; };
+  document.getElementById('muteBtn').onclick = () => { muted = !muted; document.getElementById('muteBtn').textContent = muted ? '🔇' : '🔊'; };
+  document.getElementById('shopBtn').onclick = () => toggleShop();
+  document.getElementById('padShop').onclick = () => toggleShop();
+  document.getElementById('closeShopBtn').onclick = () => toggleShop(false);
+  document.getElementById('restartBtn').onclick = () => startGame();
+  document.getElementById('playAgainBtn').onclick = () => startGame();
+  document.getElementById('startGameBtn').onclick = () => {
+    const playable = ownedChamps.includes(selectedChamp) || (!currentUser && selectedChamp === 'arin');
+    if (!playable) {
+      if (currentUser && !hasClaimedFree) {
+        showToast('먼저 원하는 챔피언 1종을 [내 챔피언으로 획득하기]로 선택해 주세요!');
+        return;
+      }
+      selectedChamp = ownedChamps[0] || 'arin';
+      updateChampCardsUI();
+    }
+    document.getElementById('startOverlay').classList.add('hidden');
+    startGame();
+    canvas.focus();
+  };
+
+  function toggleShop(force) {
+    if (!running || gameOver) return;
+    shopOpen = force !== undefined ? force : !shopOpen;
+    document.getElementById('shopOverlay').classList.toggle('hidden', !shopOpen);
+    if (shopOpen) {
+      document.getElementById('shopGold').textContent = player ? Math.floor(player.gold) : 0;
+      renderShop();
+    }
+  }
+
+  // --- Helpers ---
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+  function addFloatText(x, y, text, color = '#fff') {
+    floatTexts.push({ x, y, text, color, life: 0.95, vy: -34 });
+  }
+  function burst(x, y, color, count = 10, spd = 110) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = (0.3 + Math.random() * 0.7) * spd;
+      particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: 2.5 + Math.random() * 3, color, life: 0.35 + Math.random() * 0.25 });
+    }
+  }
+  function pointToSegDist(px, py, x1, y1, x2, y2) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const len2 = dx * dx + dy * dy;
+    let t = len2 === 0 ? 0 : ((px - x1) * dx + (py - y1) * dy) / len2;
+    t = clamp(t, 0, 1);
+    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+  }
+
+  function isNexusInvulnerable(team) {
+    return structures.some(s => s.team === team && s.type === 'turret' && s.alive);
+  }
+
+  function makeHero(team, defId, pos, isPlayer) {
+    const d = CHAMP_DEFS[defId];
+    return {
+      isHero: true, isPlayer, team, defId, name: d.name, color: d.color,
+      x: pos.x, y: pos.y, r: 22, hp: d.hp, maxHp: d.hp, mp: d.mp, maxMp: d.mp, shield: 0,
+      atk: d.atk, ap: d.ap, speed: d.speed, range: d.range,
+      level: 1, xp: 0, gold: 500, items: {},
+      aaCd: 0, cds: [0, 0, 0, 0], flashCd: 0, recallTimer: 0,
+      targetPos: null, targetUnit: null,
+      alive: true, respawn: 0, stun: 0, slow: 0, charm: 0, charmSource: null,
+      qStacks: 0, rCharges: 0, rWindow: 0, seraCount: 0, hasteTimer: 0,
+      eActive: false, eShadow: null, eDamage: 0, eTimer: 0,
+      aiTimer: 0, facing: team === 'blue' ? ANGLE : ANGLE + Math.PI,
+      lastMoveDir: team === 'blue' ? ANGLE : ANGLE + Math.PI,
+      isMoving: false, actionPulse: 0
+    };
+  }
+
+  function buildStructures() {
+    structures = [
+      { id: 'bn', team: 'blue', type: 'nexus', ...lanePos(0.03), r: 44, hp: 4200, maxHp: 4200, range: 230, atk: 55, cd: 0, alive: true },
+      { id: 'bt1', team: 'blue', type: 'turret', ...lanePos(0.16), r: 32, hp: 3400, maxHp: 3400, range: 265, atk: 78, cd: 0, alive: true },
+      { id: 'bt2', team: 'blue', type: 'turret', ...lanePos(0.32), r: 32, hp: 2800, maxHp: 2800, range: 265, atk: 70, cd: 0, alive: true },
+      { id: 'rt2', team: 'red', type: 'turret', ...lanePos(0.68), r: 32, hp: 2800, maxHp: 2800, range: 265, atk: 70, cd: 0, alive: true },
+      { id: 'rt1', team: 'red', type: 'turret', ...lanePos(0.84), r: 32, hp: 3400, maxHp: 3400, range: 265, atk: 78, cd: 0, alive: true },
+      { id: 'rn', team: 'red', type: 'nexus', ...lanePos(0.97), r: 44, hp: 4200, maxHp: 4200, range: 230, atk: 55, cd: 0, alive: true }
+    ];
+  }
+
+  function startGame() {
+    gameOver = false; running = true; shopOpen = false;
+    elapsed = 0; waveTimer = 1.5; relicTimer = 16;
+    blueKills = 0; redKills = 0; playerDeaths = 0; playerCs = 0;
+    units = []; projectiles = []; zones = []; beams = []; particles = []; relics = []; floatTexts = []; moveMarkers = [];
+    pressedDirs.clear();
+
+    const pool = Object.keys(CHAMP_DEFS);
+    const aiDef = aiChampChoice === 'random' ? pool[Math.floor(Math.random() * pool.length)] : aiChampChoice;
+    player = makeHero('blue', selectedChamp, lanePos(0.08), true);
+    aiHero = makeHero('red', aiDef, lanePos(0.92), false);
+    cam.x = player.x; cam.y = player.y;
+    buildStructures();
+    buildSkillBar();
+    document.getElementById('endOverlay').classList.add('hidden');
+    document.getElementById('shopOverlay').classList.add('hidden');
+    setControlMode(controlMode);
+    updateHud();
+  }
+
+  function buildSkillBar() {
+    const bar = document.getElementById('skillBar');
+    bar.innerHTML = '';
+    const d = CHAMP_DEFS[player.defId];
+    ['Q', 'W', 'E', 'R'].forEach((k, i) => {
+      const slot = document.createElement('div');
+      slot.className = 'skill-slot';
+      slot.id = 'skillSlot' + i;
+      slot.innerHTML = `<span class="key">${k}</span><div>${d.labels[i]}</div><div class="cd-mask hidden" id="skillCd${i}"></div>`;
+      slot.onclick = () => castPlayerSkill(i);
+      bar.appendChild(slot);
+    });
+  }
+
+  function spawnWave() {
+    [-46, 0, 46].forEach((lat, i) => {
+      const ranged = i === 1;
+      units.push({ team: 'blue', ...lanePos(0.08, lat), r: ranged ? 11 : 13, hp: ranged ? 185 : 270, maxHp: ranged ? 185 : 270, atk: ranged ? 18 : 13, range: ranged ? 190 : 48, speed: 120, cd: 0, alive: true, ranged });
+      units.push({ team: 'red', ...lanePos(0.92, lat), r: ranged ? 11 : 13, hp: ranged ? 185 : 270, maxHp: ranged ? 185 : 270, atk: ranged ? 18 : 13, range: ranged ? 190 : 48, speed: 120, cd: 0, alive: true, ranged });
+    });
+  }
+
+  function getEnemies(team) {
+    const opp = team === 'blue' ? 'red' : 'blue';
+    const list = [];
+    units.forEach(u => { if (u.alive && u.team === opp) list.push(u); });
+    if (team === 'blue' && aiHero.alive) list.push(aiHero);
+    if (team === 'red' && player.alive) list.push(player);
+    structures.forEach(s => {
+      if (!s.alive || s.team !== opp) return;
+      if (s.type === 'nexus' && isNexusInvulnerable(opp)) return;
+      list.push(s);
+    });
+    return list;
+  }
+
+  function findNearestEnemy(x, y, team, maxRange = Infinity, preferHero = false) {
+    const list = getEnemies(team).filter(e => Math.hypot(e.x - x, e.y - y) <= maxRange);
+    if (!list.length) return null;
+    if (preferHero) {
+      const h = list.find(e => e.isHero);
+      if (h) return h;
+    }
+    list.sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
+    return list[0];
+  }
+
+  function dealDamage(source, target, amount, isTrue = false, color = '#fff') {
+    if (!target || !target.alive) return;
+    if (target.type === 'nexus' && isNexusInvulnerable(target.team)) {
+      addFloatText(target.x, target.y - 52, '무적', '#93c5fd');
+      return;
+    }
+    let dmg = Math.max(1, Math.round(amount));
+    if (source && source.isHero && source.eActive && !isTrue) source.eDamage += dmg * 0.28;
+    if (target.isHero && target.recallTimer > 0) {
+      target.recallTimer = 0;
+      addFloatText(target.x, target.y - 56, '귀환 취소', '#fca5a5');
+    }
+    if (target.shield > 0 && !isTrue) {
+      const absorb = Math.min(target.shield, dmg);
+      target.shield -= absorb; dmg -= absorb;
+    }
+    target.hp -= dmg;
+    if (dmg > 0) addFloatText(target.x, target.y - target.r - 12, String(dmg), isTrue ? '#f8fafc' : color);
+    if (target.hp <= 0) {
+      target.hp = 0; target.alive = false;
+      burst(target.x, target.y, target.team === 'blue' ? '#5aa9ff' : '#ff6b7a', 14, 150);
+      if (target.isHero) {
+        if (target.team === 'red') {
+          blueKills++;
+          if (source && source.isPlayer) { player.gold += 300; gainXp(player, 180); }
+        } else {
+          redKills++; playerDeaths++; aiHero.gold += 300; gainXp(aiHero, 180);
+        }
+        target.respawn = 6 + target.level * 1.4;
+      } else if (target.type === 'turret') {
+        if (target.team === 'red') { player.gold += 350; addFloatText(target.x, target.y - 50, '포탑 파괴! +350G', '#ffe07d'); }
+        else aiHero.gold += 350;
+      } else if (target.type === 'nexus') {
+        endGame(target.team === 'red');
+      } else {
+        if (source && source.isPlayer) { playerCs++; player.gold += 28; gainXp(player, 40); }
+        else if (source && source.isHero) { source.gold += 28; gainXp(source, 40); }
+        else if (target.team === 'red' && player.alive && dist(player, target) < 420) gainXp(player, 24);
+      }
+    }
+  }
+
+  function gainXp(h, amount) {
+    h.xp += amount;
+    while (h.xp >= h.level * 120 && h.level < 18) {
+      h.xp -= h.level * 120; h.level++;
+      h.maxHp += 65; h.hp = Math.min(h.maxHp, h.hp + 90);
+      h.maxMp += 25; h.mp = Math.min(h.maxMp, h.mp + 40);
+      h.atk += 3.5; h.ap += 4.5;
+      addFloatText(h.x, h.y - 52, `Lv.${h.level}!`, '#ffe07d');
+    }
+  }
+
+  function endGame(win) {
+    gameOver = true; running = false;
+    document.getElementById('padLeft').style.display = 'none';
+    document.getElementById('padRight').style.display = 'none';
+    document.getElementById('endTitle').textContent = win ? '🎉 승리!' : '💀 패배';
+    document.getElementById('endDesc').textContent = win
+      ? `AI Lv.${aiLevel} 상대로 넥서스를 파괴했습니다! (${blueKills}/${playerDeaths}/CS ${playerCs})`
+      : `아군 넥서스가 파괴되었습니다. (${blueKills}/${playerDeaths}/CS ${playerCs})`;
+    document.getElementById('endOverlay').classList.remove('hidden');
+  }
+
+  // --- Aim / Move Direction / Flash / Recall ---
+  function getAimAngle(hero) {
+    if (hero.isPlayer) {
+      if (controlMode === 'mouse') return Math.atan2(mouseWorld.y - hero.y, mouseWorld.x - hero.x);
+      const t = findNearestEnemy(hero.x, hero.y, hero.team, 640, true);
+      return t ? Math.atan2(t.y - hero.y, t.x - hero.x) : hero.facing;
+    }
+    const t = findNearestEnemy(hero.x, hero.y, hero.team, 700, true);
+    return t ? Math.atan2(t.y - hero.y, t.x - hero.x) : ANGLE + Math.PI;
+  }
+
+  function getMoveAngle(hero) {
+    if (hero.isPlayer) {
+      if (controlMode === 'pad') {
+        let vx = 0, vy = 0;
+        if (pressedDirs.has('home')) { vx -= 1; vy -= 1; }
+        if (pressedDirs.has('pgup')) { vx += 1; vy -= 1; }
+        if (pressedDirs.has('end'))  { vx -= 1; vy += 1; }
+        if (pressedDirs.has('pgdn')) { vx += 1; vy += 1; }
+        if (pressedDirs.has('left'))  vx -= 1;
+        if (pressedDirs.has('right')) vx += 1;
+        if (pressedDirs.has('up'))    vy -= 1;
+        if (pressedDirs.has('down'))  vy += 1;
+        if (vx !== 0 || vy !== 0) return Math.atan2(vy, vx);
+      } else {
+        if (hero.targetUnit && hero.targetUnit.alive) return Math.atan2(hero.targetUnit.y - hero.y, hero.targetUnit.x - hero.x);
+        if (hero.targetPos) {
+          const dx = hero.targetPos.x - hero.x, dy = hero.targetPos.y - hero.y;
+          if (Math.hypot(dx, dy) > 4) return Math.atan2(dy, dx);
+        }
+      }
+    }
+    return hero.lastMoveDir !== undefined ? hero.lastMoveDir : hero.facing;
+  }
+
+  function castFlash(hero) {
+    if (!running || gameOver || shopOpen || !hero || !hero.alive || hero.stun > 0 || hero.charm > 0) return;
+    if (hero.flashCd > 0) return;
+    const angle = getMoveAngle(hero);
+    hero.facing = angle; hero.lastMoveDir = angle; hero.recallTimer = 0;
+    moveMarkers.push({ x: hero.x, y: hero.y, color: '#fde047', life: 0.45 });
+    burst(hero.x, hero.y, '#fde047', 16, 150);
+    const next = clampToLane(hero.x + Math.cos(angle) * 200, hero.y + Math.sin(angle) * 200);
+    hero.x = next.x; hero.y = next.y; hero.targetPos = null;
+    hero.flashCd = 25;
+    moveMarkers.push({ x: hero.x, y: hero.y, color: '#fef08a', life: 0.45 });
+    burst(hero.x, hero.y, '#fef08a', 20, 175);
+    addFloatText(hero.x, hero.y - 54, '점멸!', '#fde047');
+    beep(960, 0.1, 'sine', 0.08);
+  }
+
+  function startRecall(hero) {
+    if (!running || gameOver || shopOpen || !hero || !hero.alive || hero.stun > 0 || hero.charm > 0) return;
+    hero.targetPos = null; hero.targetUnit = null; hero.recallTimer = 3.0;
+    addFloatText(hero.x, hero.y - 52, '귀환 중... (3초)', '#38bdf8');
+    beep(420, 0.12, 'sine', 0.06);
+  }
+
+  function triggerSeraEcho(hero, idx, angle) {
+    if (hero.defId !== 'sera') return;
+    hero.seraCount++;
+    if (hero.seraCount >= 3) {
+      hero.seraCount = 0;
+      addFloatText(hero.x, hero.y - 56, '메아리 이중 발동!', '#f0abfc');
+      setTimeout(() => { if (hero.alive) castSkillEffect(hero, idx, angle, true); }, 180);
+    }
+  }
+
+  function castSkillEffect(hero, idx, angle, isEcho = false) {
+    const mult = isEcho ? 0.65 : 1.0;
+    if (hero.defId === 'arin') {
+      if (idx === 0) {
+        projectiles.push({ team: hero.team, owner: hero, x: hero.x, y: hero.y, vx: Math.cos(angle) * 610, vy: Math.sin(angle) * 610, r: 12, dmg: (38 + hero.ap * 0.38) * mult, color: '#7dd3fc', life: 1.15, pierce: true, boomerang: true, returned: false, hitSet: new Set() });
+      } else if (idx === 1) {
+        const targets = getEnemies(hero.team).filter(e => dist(hero, e) < 380).slice(0, 3);
+        for (let i = 0; i < 3; i++) {
+          const t = targets[i] || targets[0];
+          const a = t ? Math.atan2(t.y - hero.y, t.x - hero.x) : angle + (i - 1) * 0.4;
+          projectiles.push({ team: hero.team, owner: hero, x: hero.x + Math.cos(a) * 18, y: hero.y + Math.sin(a) * 18, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520, r: 8, dmg: (24 + hero.ap * 0.24) * mult, color: '#fb923c', life: 0.75, pierce: false });
+        }
+      } else if (idx === 2) {
+        projectiles.push({ team: hero.team, owner: hero, x: hero.x, y: hero.y, vx: Math.cos(angle) * 590, vy: Math.sin(angle) * 590, r: 12, dmg: (40 + hero.ap * 0.36) * mult, color: '#f472b6', life: 0.9, pierce: false, charm: 1.45 });
+      } else if (idx === 3) {
+        const n = clampToLane(hero.x + Math.cos(angle) * 205, hero.y + Math.sin(angle) * 205);
+        hero.x = n.x; hero.y = n.y;
+        const t = findNearestEnemy(hero.x, hero.y, hero.team, 280, true);
+        if (t) dealDamage(hero, t, 52 + hero.ap * 0.42, false, '#ff8fd0');
+        burst(hero.x, hero.y, '#ff66b5', 14, 150);
+      }
+    } else if (hero.defId === 'yohan') {
+      if (idx === 0) {
+        if (hero.qStacks >= 2) {
+          hero.qStacks = 0;
+          const n = clampToLane(hero.x + Math.cos(angle) * 140, hero.y + Math.sin(angle) * 140);
+          hero.x = n.x; hero.y = n.y;
+          projectiles.push({ team: hero.team, owner: hero, x: hero.x, y: hero.y, vx: Math.cos(angle) * 560, vy: Math.sin(angle) * 560, r: 22, dmg: 52 + hero.atk * 0.58, color: '#cbd5e1', life: 0.65, pierce: true, stun: 0.75, hitSet: new Set() });
+          addFloatText(hero.x, hero.y - 44, '돌풍 에어본!', '#e2e8f0');
+        } else {
+          hero.qStacks++;
+          projectiles.push({ team: hero.team, owner: hero, x: hero.x, y: hero.y, vx: Math.cos(angle) * 700, vy: Math.sin(angle) * 700, r: 16, dmg: 38 + hero.atk * 0.48, color: '#f1f5f9', life: 0.28, pierce: true, hitSet: new Set() });
+        }
+      } else if (idx === 1) {
+        hero.shield += 90 + hero.atk * 0.5;
+        getEnemies(hero.team).forEach(e => { if (dist(hero, e) < 220) dealDamage(hero, e, 38 + hero.atk * 0.4, false, '#e2e8f0'); });
+        burst(hero.x, hero.y, '#94a3b8', 12, 130);
+      } else if (idx === 2) {
+        hero.eActive = true; hero.eShadow = { x: hero.x, y: hero.y }; hero.eDamage = 0; hero.eTimer = 4.5;
+        const n = clampToLane(hero.x + Math.cos(angle) * 165, hero.y + Math.sin(angle) * 165);
+        hero.x = n.x; hero.y = n.y;
+      } else if (idx === 3) {
+        const sx = hero.x, sy = hero.y;
+        const n = clampToLane(hero.x + Math.cos(angle) * 360, hero.y + Math.sin(angle) * 360);
+        beams.push({ x1: sx, y1: sy, x2: n.x, y2: n.y, w: 38, color: '#ef4444', life: 0.45 });
+        getEnemies(hero.team).forEach(e => {
+          if (pointToSegDist(e.x, e.y, sx, sy, n.x, n.y) < 42) {
+            dealDamage(hero, e, 105 + hero.atk * 0.72, false, '#fca5a5');
+            if (e.isHero || !e.type) e.stun = Math.max(e.stun || 0, 1.0);
+          }
+        });
+        hero.x = n.x; hero.y = n.y;
+      }
+    } else if (hero.defId === 'lucia') {
+      if (idx === 0) {
+        projectiles.push({ team: hero.team, owner: hero, x: hero.x, y: hero.y, vx: Math.cos(angle) * 560, vy: Math.sin(angle) * 560, r: 12, dmg: 42 + hero.ap * 0.4, color: '#fde047', life: 1.0, pierce: true, maxHits: 2, stun: 1.4, hitSet: new Set() });
+      } else if (idx === 1) {
+        hero.shield += 105 + hero.ap * 0.5;
+        burst(hero.x, hero.y, '#fef08a', 12, 95);
+      } else if (idx === 2) {
+        // 루시아 E: 날아가고 적 진입 시 즉시 자동 폭발 (미진입 시 3.5초 후 폭발)
+        const n = clampToLane(hero.x + Math.cos(angle) * 330, hero.y + Math.sin(angle) * 330);
+        zones.push({
+          team: hero.team, owner: hero,
+          x: hero.x, y: hero.y, targetX: n.x, targetY: n.y,
+          flying: true, flySpeed: 540, r: 94,
+          dmg: 48 + hero.ap * 0.44, timer: 3.5, color: '#fde047', autoDetonate: true
+        });
+      } else if (idx === 3) {
+        const ex = hero.x + Math.cos(angle) * 980, ey = hero.y + Math.sin(angle) * 980;
+        beams.push({ x1: hero.x, y1: hero.y, x2: ex, y2: ey, w: 46, color: '#fef08a', life: 0.55 });
+        getEnemies(hero.team).forEach(e => {
+          if (pointToSegDist(e.x, e.y, hero.x, hero.y, ex, ey) < 42) dealDamage(hero, e, 120 + hero.ap * 0.72, false, '#fde047');
+        });
+      }
+    } else if (hero.defId === 'sera') {
+      if (idx === 0) {
+        const n = clampToLane(hero.x + Math.cos(angle) * 300, hero.y + Math.sin(angle) * 300);
+        zones.push({ team: hero.team, owner: hero, x: n.x, y: n.y, r: 85, dmg: (42 + hero.ap * 0.4) * mult, timer: 0.55, color: '#e879f9', executeBonus: true });
+      } else if (idx === 1) {
+        hero.shield += (85 + hero.ap * 0.42) * mult;
+        hero.hp = Math.min(hero.maxHp, hero.hp + 55 * mult);
+        hero.hasteTimer = 2.6;
+        burst(hero.x, hero.y, '#86efac', 12, 90);
+      } else if (idx === 2) {
+        projectiles.push({ team: hero.team, owner: hero, x: hero.x, y: hero.y, vx: Math.cos(angle) * 560, vy: Math.sin(angle) * 560, r: 16, dmg: (38 + hero.ap * 0.36) * mult, color: '#38bdf8', life: 1.0, pierce: true, stun: isEcho ? 1.1 : 0, slow: 1.2, hitSet: new Set() });
+      } else if (idx === 3) {
+        projectiles.push({ team: hero.team, owner: hero, x: hero.x, y: hero.y, vx: Math.cos(angle) * 600, vy: Math.sin(angle) * 600, r: 24, dmg: (72 + hero.ap * 0.52) * mult, color: '#f472b6', life: 1.35, pierce: true, charm: 1.45, hitSet: new Set() });
+      }
+    } else if (hero.defId === 'karin') {
+      if (idx === 0) {
+        const targets = getEnemies(hero.team).filter(e => dist(hero, e) < 390);
+        for (let i = 0; i < 6; i++) {
+          const t = targets[i % Math.max(1, targets.length)];
+          const a = t ? Math.atan2(t.y - hero.y, t.x - hero.x) + (Math.random() - 0.5) * 0.16 : angle + (i - 2.5) * 0.2;
+          projectiles.push({ team: hero.team, owner: hero, x: hero.x, y: hero.y, vx: Math.cos(a) * 640, vy: Math.sin(a) * 640, r: 6.5, dmg: 16 + hero.atk * 0.22, color: '#c084fc', life: 0.7, pierce: false });
+        }
+      } else if (idx === 1) {
+        projectiles.push({ team: hero.team, owner: hero, x: hero.x, y: hero.y, vx: Math.cos(angle) * 760, vy: Math.sin(angle) * 760, r: 10, dmg: 52 + hero.atk * 0.5 + hero.ap * 0.45, color: '#a855f7', life: 1.35, pierce: false });
+      } else if (idx === 2) {
+        hero.hasteTimer = 3.2;
+        addFloatText(hero.x, hero.y - 46, '고속 충전!', '#c084fc');
+        burst(hero.x, hero.y, '#c084fc', 10, 90);
+      } else if (idx === 3) {
+        hero.shield += 140 + hero.atk * 0.9;
+        const t = findNearestEnemy(hero.x, hero.y, hero.team, 640, true);
+        const dest = t ? clampToLane(t.x - Math.cos(angle) * 70, t.y - Math.sin(angle) * 70) : clampToLane(hero.x + Math.cos(angle) * 260, hero.y + Math.sin(angle) * 260);
+        hero.x = dest.x; hero.y = dest.y;
+        burst(hero.x, hero.y, '#a855f7', 18, 160);
+      }
+    }
+  }
+
+  function castSkill(hero, idx, angle) {
+    if (!hero.alive || hero.stun > 0 || hero.charm > 0) return;
+    hero.recallTimer = 0;
+    hero.actionPulse = 0.24;
+    const d = CHAMP_DEFS[hero.defId];
+
+    if (hero.defId === 'yohan' && idx === 2 && hero.eActive) {
+      const sh = hero.eShadow;
+      hero.x = sh.x; hero.y = sh.y;
+      hero.eActive = false; hero.eShadow = null;
+      const dmg = hero.eDamage; hero.eDamage = 0;
+      const t = findNearestEnemy(hero.x, hero.y, hero.team, 480, true);
+      if (t && dmg > 8) dealDamage(hero, t, dmg, true, '#e2e8f0');
+      hero.cds[2] = d.cd[2]; beep(520, 0.12, 'sawtooth');
+      return;
+    }
+    if (hero.defId === 'arin' && idx === 3 && hero.rCharges > 0 && hero.rWindow > 0) {
+      hero.rCharges--;
+      castSkillEffect(hero, 3, angle);
+      if (hero.rCharges <= 0) { hero.cds[3] = d.cd[3]; hero.rWindow = 0; }
+      beep(780, 0.09, 'sine');
+      return;
+    }
+    if (hero.cds[idx] > 0 || hero.mp < d.cost[idx]) return;
+    hero.mp -= d.cost[idx];
+    hero.facing = angle;
+    if (hero.defId === 'arin' && idx === 3) { hero.rCharges = 2; hero.rWindow = 8; hero.cds[3] = 0.65; }
+    else if (hero.defId === 'yohan' && idx === 2) hero.cds[2] = 0.45;
+    else hero.cds[idx] = d.cd[idx];
+    castSkillEffect(hero, idx, angle);
+    triggerSeraEcho(hero, idx, angle);
+    beep(idx === 3 ? 760 : 520, 0.09, 'triangle', 0.06);
+  }
+
+  function castPlayerSkill(idx) {
+    if (!running || gameOver || shopOpen || !player || !player.alive) return;
+    castSkill(player, idx, getAimAngle(player));
+  }
+
+  function doBasicAttack(hero, target) {
+    if (!target || !target.alive || hero.aaCd > 0) return;
+    hero.recallTimer = 0;
+    hero.actionPulse = 0.2;
+    hero.aaCd = hero.hasteTimer > 0 ? 0.42 : 0.68;
+    hero.facing = Math.atan2(target.y - hero.y, target.x - hero.x);
+    if (hero.range < 150) {
+      dealDamage(hero, target, hero.atk, false, '#fff');
+      burst(target.x, target.y, hero.color, 5, 70);
+    } else {
+      projectiles.push({ team: hero.team, owner: hero, x: hero.x, y: hero.y, vx: Math.cos(hero.facing) * 690, vy: Math.sin(hero.facing) * 690, r: 6, dmg: hero.atk, color: hero.color, life: 0.75, pierce: false });
+    }
+    beep(340, 0.04, 'triangle', 0.03);
+  }
+
+  // --- Events ---
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('mousemove', e => {
+    mouseWorld.x = e.clientX - canvas.width / 2 + cam.x;
+    mouseWorld.y = e.clientY - canvas.height / 2 + cam.y;
+  });
+  canvas.addEventListener('mousedown', e => {
+    if (!running || gameOver || shopOpen || controlMode !== 'mouse') return;
+    if (e.button === 2 && player && player.alive) {
+      player.recallTimer = 0;
+      const wx = e.clientX - canvas.width / 2 + cam.x;
+      const wy = e.clientY - canvas.height / 2 + cam.y;
+      const enemy = findNearestEnemy(wx, wy, 'blue', 44, true);
+      if (enemy) {
+        player.targetUnit = enemy; player.targetPos = null;
+        moveMarkers.push({ x: enemy.x, y: enemy.y, color: '#ff6b7a', life: 0.35 });
+      } else {
+        const clamped = clampToLane(wx, wy);
+        player.targetUnit = null; player.targetPos = clamped;
+        moveMarkers.push({ x: clamped.x, y: clamped.y, color: '#4ade80', life: 0.45 });
+      }
+    }
+  });
+
+  document.querySelectorAll('.pad-btn').forEach(btn => {
+    const dir = btn.dataset.dir;
+    const on = e => { e.preventDefault(); pressedDirs.add(dir); btn.classList.add('active'); };
+    const off = e => { e.preventDefault(); pressedDirs.delete(dir); btn.classList.remove('active'); };
+    btn.addEventListener('pointerdown', on);
+    btn.addEventListener('pointerup', off);
+    btn.addEventListener('pointerleave', off);
+    btn.addEventListener('pointercancel', off);
+  });
+  ['Q', 'W', 'E', 'R'].forEach((k, i) => document.getElementById('pad' + k).addEventListener('pointerdown', e => { e.preventDefault(); castPlayerSkill(i); }));
+  document.getElementById('padF').addEventListener('pointerdown', e => { e.preventDefault(); castFlash(player); });
+  document.getElementById('padB').addEventListener('pointerdown', e => { e.preventDefault(); startRecall(player); });
+  document.getElementById('slotF').onclick = () => castFlash(player);
+  document.getElementById('slotB').onclick = () => startRecall(player);
+  document.getElementById('padAA').addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (!player || !player.alive) return;
+    const t = findNearestEnemy(player.x, player.y, 'blue', Math.max(player.range + 90, 320), true);
+    if (t) { player.targetUnit = t; doBasicAttack(player, t); }
+  });
+
+  const DIR_CODES = {
+    Home: 'home', Numpad7: 'home', PageUp: 'pgup', Numpad9: 'pgup',
+    End: 'end', Numpad1: 'end', PageDown: 'pgdn', Numpad3: 'pgdn',
+    ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right'
+  };
+  window.addEventListener('keydown', e => {
+    if (e.code === 'KeyP') { toggleShop(); return; }
+    if (e.code === 'Escape' && shopOpen) { toggleShop(false); return; }
+    if (DIR_CODES[e.code]) {
+      if (controlMode === 'pad') { e.preventDefault(); pressedDirs.add(DIR_CODES[e.code]); }
+      return;
+    }
+    if (!running || gameOver || shopOpen) return;
+    if (e.code === 'KeyQ') castPlayerSkill(0);
+    else if (e.code === 'KeyW') castPlayerSkill(1);
+    else if (e.code === 'KeyE') castPlayerSkill(2);
+    else if (e.code === 'KeyR') castPlayerSkill(3);
+    else if (e.code === 'KeyF') castFlash(player);
+    else if (e.code === 'KeyB') startRecall(player);
+  }, { passive: false });
+  window.addEventListener('keyup', e => { if (DIR_CODES[e.code]) pressedDirs.delete(DIR_CODES[e.code]); });
+  window.addEventListener('blur', () => pressedDirs.clear());
+
+  // --- Update ---
+  function updateHeroTimers(h, dt) {
+    if (!h.alive) {
+      h.respawn -= dt;
+      if (h.respawn <= 0) {
+        h.alive = true; h.hp = h.maxHp; h.mp = h.maxMp; h.shield = 0; h.stun = 0; h.charm = 0;
+        const p = lanePos(h.team === 'blue' ? 0.08 : 0.92);
+        h.x = p.x; h.y = p.y; h.targetPos = null; h.targetUnit = null;
+      }
+      return;
+    }
+    h.aaCd = Math.max(0, h.aaCd - dt);
+    h.flashCd = Math.max(0, h.flashCd - dt);
+    h.stun = Math.max(0, h.stun - dt);
+    h.slow = Math.max(0, h.slow - dt);
+    h.charm = Math.max(0, h.charm - dt);
+    h.hasteTimer = Math.max(0, h.hasteTimer - dt);
+    h.actionPulse = Math.max(0, h.actionPulse - dt);
+    for (let i = 0; i < 4; i++) h.cds[i] = Math.max(0, h.cds[i] - dt);
+    if (h.recallTimer > 0) {
+      h.recallTimer -= dt;
+      if (h.recallTimer <= 0) {
+        const bp = lanePos(h.team === 'blue' ? 0.02 : 0.98);
+        h.x = bp.x; h.y = bp.y; h.hp = h.maxHp; h.mp = h.maxMp;
+        burst(h.x, h.y, '#38bdf8', 16, 140);
+        addFloatText(h.x, h.y - 46, '귀환 완료!', '#38bdf8');
+      }
+    }
+    if (h.rWindow > 0) {
+      h.rWindow -= dt;
+      if (h.rWindow <= 0 && h.rCharges > 0) { h.rCharges = 0; h.cds[3] = CHAMP_DEFS[h.defId].cd[3]; }
+    }
+    if (h.eActive) {
+      h.eTimer -= dt;
+      if (h.eTimer <= 0) castSkill(h, 2, h.facing);
+    }
+    const base = lanePos(h.team === 'blue' ? 0.02 : 0.98);
+    if (dist(h, base) < 160) {
+      h.hp = Math.min(h.maxHp, h.hp + h.maxHp * 0.14 * dt);
+      h.mp = Math.min(h.maxMp, h.mp + h.maxMp * 0.2 * dt);
+    } else {
+      h.mp = Math.min(h.maxMp, h.mp + 7.5 * dt);
+    }
+    h.gold += 3.2 * dt;
+  }
+
+  function moveHeroByCharm(h, dt) {
+    if (h.charm > 0 && h.charmSource && h.charmSource.alive) {
+      const dx = h.charmSource.x - h.x, dy = h.charmSource.y - h.y;
+      const d = Math.hypot(dx, dy);
+      if (d > 24) {
+        const n = clampToLane(h.x + (dx / d) * 115 * dt, h.y + (dy / d) * 115 * dt);
+        h.x = n.x; h.y = n.y;
+      }
+      return true;
+    }
+    return false;
+  }
+
+  function updateAi(dt) {
+    if (!aiHero.alive || aiHero.stun > 0 || moveHeroByCharm(aiHero, dt)) return;
+    const lvl = aiLevel;
+    const reaction = [0.75, 0.52, 0.35, 0.22, 0.12][lvl - 1];
+    aiHero.aiTimer -= dt;
+    if (aiHero.gold >= 400) {
+      aiHero.gold -= 400;
+      aiHero.atk += 8 + lvl * 1.5; aiHero.ap += 11 + lvl * 2.2; aiHero.maxHp += 95; aiHero.hp += 95;
+    }
+    const hpRatio = aiHero.hp / aiHero.maxHp;
+    const enemy = findNearestEnemy(aiHero.x, aiHero.y, 'red', 640, true);
+    let target = lanePos(0.62);
+    if (hpRatio < (0.22 + (5 - lvl) * 0.03)) target = lanePos(0.96);
+    else if (enemy) {
+      const d = dist(aiHero, enemy);
+      const pref = Math.max(95, aiHero.range - 20);
+      if (d > pref) target = { x: enemy.x, y: enemy.y };
+      else if (d < pref - 55) target = lanePos(0.94);
+      else target = { x: aiHero.x, y: aiHero.y };
+      if (d <= aiHero.range + 20) doBasicAttack(aiHero, enemy);
+      if (aiHero.aiTimer <= 0 && d < 520) {
+        aiHero.aiTimer = reaction;
+        const a = Math.atan2(enemy.y - aiHero.y, enemy.x - aiHero.x);
+        for (const s of [3, 2, 0, 1]) {
+          if (aiHero.cds[s] <= 0 && Math.random() < (0.24 + lvl * 0.15)) { castSkill(aiHero, s, a); break; }
+        }
+      }
+    }
+    const dx = target.x - aiHero.x, dy = target.y - aiHero.y, m = Math.hypot(dx, dy);
+    if (m > 12) {
+      const sp = aiHero.speed * (0.72 + lvl * 0.08) * (aiHero.slow > 0 ? 0.65 : 1) * (aiHero.hasteTimer > 0 ? 1.32 : 1);
+      const n = clampToLane(aiHero.x + (dx / m) * sp * dt, aiHero.y + (dy / m) * sp * dt);
+      aiHero.x = n.x; aiHero.y = n.y;
+      aiHero.facing = Math.atan2(dy, dx);
+      aiHero.lastMoveDir = aiHero.facing;
+    }
+  }
+
+  function update(dt) {
+    if (!running || gameOver || shopOpen) return;
+    elapsed += dt; waveTimer -= dt; relicTimer -= dt;
+    if (waveTimer <= 0) { spawnWave(); waveTimer = 14; }
+    if (relicTimer <= 0) {
+      if (relics.length < 2) relics.push({ ...lanePos(0.45 + Math.random() * 0.1, (Math.random() - 0.5) * 140), r: 16 });
+      relicTimer = 26;
+    }
+
+    updateHeroTimers(player, dt);
+    updateHeroTimers(aiHero, dt);
+
+    // Player Movement
+    const prevPx = player.x, prevPy = player.y;
+    if (player.alive && player.stun <= 0 && !moveHeroByCharm(player, dt)) {
+      const sp = player.speed * (player.slow > 0 ? 0.65 : 1) * (player.hasteTimer > 0 ? 1.32 : 1);
+      if (controlMode === 'pad') {
+        let vx = 0, vy = 0;
+        if (pressedDirs.has('home')) { vx -= 1; vy -= 1; }
+        if (pressedDirs.has('pgup')) { vx += 1; vy -= 1; }
+        if (pressedDirs.has('end'))  { vx -= 1; vy += 1; }
+        if (pressedDirs.has('pgdn')) { vx += 1; vy += 1; }
+        if (pressedDirs.has('left'))  vx -= 1;
+        if (pressedDirs.has('right')) vx += 1;
+        if (pressedDirs.has('up'))    vy -= 1;
+        if (pressedDirs.has('down'))  vy += 1;
+        const len = Math.hypot(vx, vy);
+        if (len > 0) {
+          player.recallTimer = 0;
+          const n = clampToLane(player.x + (vx / len) * sp * dt, player.y + (vy / len) * sp * dt);
+          player.x = n.x; player.y = n.y;
+          player.facing = Math.atan2(vy, vx);
+          player.lastMoveDir = player.facing;
+        }
+        const t = findNearestEnemy(player.x, player.y, 'blue', player.range + 20, true);
+        if (t && player.aaCd <= 0) doBasicAttack(player, t);
+      } else {
+        if (player.targetUnit && !player.targetUnit.alive) player.targetUnit = null;
+        if (player.targetUnit) {
+          const d = dist(player, player.targetUnit);
+          if (d <= player.range) doBasicAttack(player, player.targetUnit);
+          else {
+            const dx = player.targetUnit.x - player.x, dy = player.targetUnit.y - player.y;
+            const n = clampToLane(player.x + (dx / d) * sp * dt, player.y + (dy / d) * sp * dt);
+            player.x = n.x; player.y = n.y;
+            player.facing = Math.atan2(dy, dx); player.lastMoveDir = player.facing;
+          }
+        } else if (player.targetPos) {
+          const dx = player.targetPos.x - player.x, dy = player.targetPos.y - player.y, d = Math.hypot(dx, dy);
+          if (d < 8) player.targetPos = null;
+          else {
+            const n = clampToLane(player.x + (dx / d) * sp * dt, player.y + (dy / d) * sp * dt);
+            player.x = n.x; player.y = n.y;
+            player.facing = Math.atan2(dy, dx); player.lastMoveDir = player.facing;
+          }
+        }
+      }
+    }
+    player.isMoving = Math.hypot(player.x - prevPx, player.y - prevPy) > 0.35;
+
+    const prevAx = aiHero.x, prevAy = aiHero.y;
+    updateAi(dt);
+    aiHero.isMoving = Math.hypot(aiHero.x - prevAx, aiHero.y - prevAy) > 0.35;
+
+    // Relics
+    relics = relics.filter(r => {
+      for (const h of [player, aiHero]) {
+        if (h.alive && dist(h, r) < h.r + r.r + 8) {
+          h.hp = Math.min(h.maxHp, h.hp + 180); h.mp = Math.min(h.maxMp, h.mp + 100);
+          addFloatText(h.x, h.y - 42, '+180 체력', '#4ade80');
+          beep(820, 0.1, 'sine');
+          return false;
+        }
+      }
+      return true;
+    });
+
+    // Minions
+    units.forEach(u => {
+      if (!u.alive) return;
+      u.cd = Math.max(0, u.cd - dt);
+      const t = findNearestEnemy(u.x, u.y, u.team, 280, false);
+      if (t) {
+        const d = dist(u, t);
+        if (d <= u.range) {
+          if (u.cd <= 0) { u.cd = 1.05; dealDamage(u, t, u.atk, false, u.team === 'blue' ? '#93c5fd' : '#fda4af'); }
+        } else {
+          u.x += ((t.x - u.x) / d) * u.speed * dt;
+          u.y += ((t.y - u.y) / d) * u.speed * dt;
+        }
+      } else {
+        const dir = u.team === 'blue' ? 1 : -1;
+        u.x += UX * dir * u.speed * dt;
+        u.y += UY * dir * u.speed * dt;
+      }
+    });
+    units = units.filter(u => u.alive);
+
+    // Structures
+    structures.forEach(s => {
+      if (!s.alive) return;
+      s.cd = Math.max(0, s.cd - dt);
+      if (s.cd <= 0) {
+        const opp = s.team === 'blue' ? 'red' : 'blue';
+        const minion = units.find(u => u.alive && u.team === opp && dist(s, u) <= s.range);
+        const hero = (opp === 'red' ? aiHero : player);
+        const t = minion || (hero.alive && dist(s, hero) <= s.range ? hero : null);
+        if (t) {
+          s.cd = 1.2;
+          const a = Math.atan2(t.y - s.y, t.x - s.x);
+          projectiles.push({ team: s.team, owner: s, x: s.x, y: s.y, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520, r: 9, dmg: s.atk, color: s.team === 'blue' ? '#60a5fa' : '#f87171', life: 0.9, pierce: false });
+        }
+      }
+    });
+
+    // Projectiles
+    projectiles.forEach(p => {
+      p.life -= dt;
+      if (p.boomerang && !p.returned && p.life < 0.55) { p.returned = true; p.hitSet = new Set(); }
+      if (p.boomerang && p.returned && p.owner && p.owner.alive) {
+        const a = Math.atan2(p.owner.y - p.y, p.owner.x - p.x);
+        p.vx = Math.cos(a) * 700; p.vy = Math.sin(a) * 700;
+      }
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      for (const e of getEnemies(p.team)) {
+        if (p.hitSet && p.hitSet.has(e)) continue;
+        if (Math.hypot(e.x - p.x, e.y - p.y) < e.r + p.r) {
+          dealDamage(p.owner, e, p.dmg, Boolean(p.returned), p.color);
+          if (p.stun && (e.isHero || !e.type)) e.stun = Math.max(e.stun || 0, p.stun);
+          if (p.slow && e.isHero) e.slow = Math.max(e.slow || 0, p.slow);
+          if (p.charm && e.isHero) {
+            e.charm = Math.max(e.charm || 0, p.charm);
+            e.charmSource = p.owner;
+            addFloatText(e.x, e.y - 46, '♥ 매혹!', '#f472b6');
+          }
+          if (p.hitSet) p.hitSet.add(e);
+          if (!p.pierce) { p.life = 0; break; }
+          if (p.maxHits && p.hitSet.size >= p.maxHits) { p.life = 0; break; }
+        }
+      }
+    });
+    projectiles = projectiles.filter(p => p.life > 0);
+
+    // Zones (including Lucia E flying orb + auto detonation)
+    zones.forEach(z => {
+      if (z.flying) {
+        const dx = z.targetX - z.x, dy = z.targetY - z.y, d = Math.hypot(dx, dy);
+        const step = (z.flySpeed || 540) * dt;
+        if (d <= step) { z.x = z.targetX; z.y = z.targetY; z.flying = false; }
+        else { z.x += (dx / d) * step; z.y += (dy / d) * step; }
+      }
+      z.timer -= dt;
+      let triggered = false;
+      const enemies = getEnemies(z.team);
+      enemies.forEach(e => {
+        if (dist(z, e) < z.r) {
+          if (!z.flying && e.isHero) e.slow = 0.25;
+          if (z.autoDetonate && (e.isHero || !e.type)) triggered = true;
+        }
+      });
+      if (triggered || z.timer <= 0) {
+        z.exploded = true;
+        enemies.forEach(e => {
+          if (dist(z, e) < z.r) {
+            const mult = (z.executeBonus && e.hp / e.maxHp < 0.4) ? 1.4 : 1.0;
+            dealDamage(z.owner, e, z.dmg * mult, false, z.color);
+          }
+        });
+        burst(z.x, z.y, z.color, z.autoDetonate ? 24 : 18, z.autoDetonate ? 190 : 160);
+        if (z.autoDetonate) beep(760, 0.12, 'triangle', 0.08);
+      }
+    });
+    zones = zones.filter(z => !z.exploded && z.timer > 0);
+
+    beams.forEach(b => b.life -= dt); beams = beams.filter(b => b.life > 0);
+    particles.forEach(pt => { pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt; }); particles = particles.filter(pt => pt.life > 0);
+    floatTexts.forEach(ft => { ft.y += ft.vy * dt; ft.life -= dt; }); floatTexts = floatTexts.filter(ft => ft.life > 0);
+    moveMarkers.forEach(m => m.life -= dt); moveMarkers = moveMarkers.filter(m => m.life > 0);
+
+    // Smooth camera follow
+    cam.x += (player.x - cam.x) * Math.min(1, dt * 7);
+    cam.y += (player.y - cam.y) * Math.min(1, dt * 7);
+    updateHud();
+  }
+
+  function updateHud() {
+    if (!player) return;
+    const m = String(Math.floor(elapsed / 60)).padStart(2, '0');
+    const s = String(Math.floor(elapsed % 60)).padStart(2, '0');
+    document.getElementById('timer').textContent = `${m}:${s}`;
+    document.getElementById('blueKills').textContent = blueKills;
+    document.getElementById('redKills').textContent = redKills;
+    document.getElementById('hudChampName').textContent = `${player.name} Lv.${player.level}`;
+    document.getElementById('hudHpBar').style.width = `${(player.hp / player.maxHp) * 100}%`;
+    document.getElementById('hudMpBar').style.width = `${(player.mp / player.maxMp) * 100}%`;
+    document.getElementById('hudHpText').textContent = `${Math.ceil(player.hp)} / ${player.maxHp}` + (player.shield > 0 ? ` (+${Math.ceil(player.shield)})` : '');
+    document.getElementById('hudGold').textContent = Math.floor(player.gold);
+    document.getElementById('padGold').textContent = `${Math.floor(player.gold)}G`;
+    document.getElementById('hudAtk').textContent = Math.round(player.atk);
+    document.getElementById('hudAp').textContent = Math.round(player.ap);
+    document.getElementById('hudKda').textContent = `${blueKills}/${playerDeaths}/${playerCs}`;
+
+    const invList = Object.entries(player.items).map(([id, c]) => {
+      const it = SHOP_ITEMS.find(x => x.id === id);
+      return it ? `${it.name} x${c}` : '';
+    }).filter(Boolean);
+    document.getElementById('hudInv').textContent = '아이템: ' + (invList.length ? invList.join(', ') : '없음');
+
+    ['Q', 'W', 'E', 'R'].forEach((k, i) => {
+      const cd = player.cds[i];
+      const recast = (player.defId === 'yohan' && i === 2 && player.eActive) || (player.defId === 'arin' && i === 3 && player.rCharges > 0);
+      const cdEl = document.getElementById('skillCd' + i);
+      const slot = document.getElementById('skillSlot' + i);
+      const padCd = document.getElementById('pad' + k + 'Cd');
+      const padBtn = document.getElementById('pad' + k);
+      if (cdEl) { cdEl.classList.toggle('hidden', cd <= 0); cdEl.textContent = cd > 0 ? Math.ceil(cd) : ''; }
+      if (slot) slot.classList.toggle('recast', recast);
+      if (padBtn) padBtn.classList.toggle('recast', recast);
+      if (padCd) padCd.textContent = recast ? '재시전!' : (cd > 0 ? `${Math.ceil(cd)}초` : '준비');
+    });
+
+    const fEl = document.getElementById('cdF');
+    fEl.classList.toggle('hidden', player.flashCd <= 0);
+    fEl.textContent = player.flashCd > 0 ? Math.ceil(player.flashCd) : '';
+    document.getElementById('padFCd').textContent = player.flashCd > 0 ? `${Math.ceil(player.flashCd)}초` : '점멸';
+    const bEl = document.getElementById('cdB');
+    bEl.classList.toggle('hidden', player.recallTimer <= 0);
+    bEl.textContent = player.recallTimer > 0 ? player.recallTimer.toFixed(1) : '';
+  }
+
+  // --- Rendering (2.5D Diagonal) ---
+  function drawBar(x, y, w, h, hp, maxHp, shield, color) {
+    ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(x - w / 2, y, w, h);
+    ctx.fillStyle = color; ctx.fillRect(x - w / 2, y, w * clamp(hp / maxHp, 0, 1), h);
+    if (shield > 0) {
+      ctx.fillStyle = '#f8fafc'; ctx.fillRect(x - w / 2, y, w * clamp(shield / maxHp, 0, 1), h * 0.45);
+    }
+  }
+
+  function drawHeroSprite(h) {
+    const bob = h.isMoving ? Math.abs(Math.sin(elapsed * 13)) * -4.2 : Math.sin(elapsed * 3.2) * 1.1;
+    const faceFlip = Math.cos(h.facing) < -0.15 ? -1 : 1;
+    const pulse = h.actionPulse > 0 ? Math.sin((h.actionPulse / 0.24) * Math.PI) : 0;
+    const teamColor = h.team === 'blue' ? '#60a5fa' : '#ff5c6c';
+
+    ctx.save();
+    ctx.translate(h.x, h.y);
+
+    // 1. 발밑 부드러운 그림자 + 팀 컬러 얇은 하단 링
+    ctx.fillStyle = 'rgba(0,0,0,0.42)';
+    ctx.beginPath(); ctx.ellipse(0, 7, 23, 10.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = teamColor;
+    ctx.globalAlpha = 0.72;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.ellipse(0, 6, 25, 11.5, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // 2. 세라(세라핀) 전용 발밑 은빛 음표 호버 스테이지
+    if (h.defId === 'sera') {
+      const hoverY = 2 + Math.sin(elapsed * 4.5) * 2;
+      ctx.fillStyle = 'rgba(226,232,240,0.28)';
+      ctx.strokeStyle = '#f0abfc';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.ellipse(0, hoverY, 27, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('♪', -18, hoverY - 4 + Math.sin(elapsed * 5) * 3);
+      ctx.fillText('♫', 19, hoverY - 2 + Math.cos(elapsed * 5) * 3);
+    }
+
+    // 3. 요한(요네) Q 스택 바람 오라
+    if (h.defId === 'yohan' && h.qStacks > 0) {
+      ctx.strokeStyle = h.qStacks >= 2 ? 'rgba(226,232,240,0.85)' : 'rgba(148,163,184,0.45)';
+      ctx.lineWidth = h.qStacks >= 2 ? 2.5 : 1.5;
+      ctx.beginPath();
+      ctx.ellipse(0, -14 + bob, 24 + pulse * 4, 10, elapsed * 4, 0, Math.PI * 1.4);
+      ctx.stroke();
+    }
+
+    // 상체 / 캐릭터 본체 (방향 반전 + 스킬/공격 모션 기울기)
+    ctx.save();
+    ctx.scale(faceFlip, 1);
+    ctx.rotate(pulse * 0.14);
+
+    if (h.defId === 'arin') {
+      // 뒤쪽에서 물결치는 반투명 여우 꼬리 여러 가닥
+      for (let i = -1; i <= 1; i++) {
+        const wag = Math.sin(elapsed * 6.5 + i * 1.1) * 5;
+        ctx.save();
+        ctx.translate(-10, -8 + bob);
+        ctx.rotate(-0.6 + i * 0.36 + wag * 0.03);
+        ctx.fillStyle = i === 0 ? 'rgba(255,245,250,0.9)' : 'rgba(255,190,224,0.72)';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(-18, -14 + wag, -26, -2);
+        ctx.quadraticCurveTo(-16, 10 + wag * 0.5, 0, 0);
+        ctx.fill();
+        ctx.restore();
+      }
+      // 긴 남색/보라 머리카락 뒤쪽
+      ctx.fillStyle = '#251a4a';
+      ctx.beginPath(); ctx.ellipse(-5, -24 + bob, 11, 17, 0.2, 0, Math.PI * 2); ctx.fill();
+      // 흰색/붉은 한복풍 로브 + 금빛 허리띠
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath(); ctx.moveTo(-13, 0 + bob); ctx.lineTo(-9, -24 + bob); ctx.lineTo(9, -24 + bob); ctx.lineTo(13, 0 + bob); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#e11d48';
+      ctx.beginPath(); ctx.moveTo(-10, -24 + bob); ctx.lineTo(0, -14 + bob); ctx.lineTo(10, -24 + bob); ctx.lineTo(0, -21 + bob); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#f5c542';
+      ctx.fillRect(-10, -12 + bob, 20, 3.5);
+      // 얼굴 + 여우 귀 2개
+      ctx.fillStyle = '#ffe6f0';
+      ctx.beginPath(); ctx.arc(0, -33 + bob, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#251a4a';
+      ctx.beginPath(); ctx.arc(-1, -36 + bob, 10, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = '#251a4a';
+      ctx.beginPath(); ctx.moveTo(-9, -40 + bob); ctx.lineTo(-5, -53 + bob); ctx.lineTo(-1, -41 + bob); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(1, -41 + bob); ctx.lineTo(6, -53 + bob); ctx.lineTo(9, -40 + bob); ctx.fill();
+      ctx.fillStyle = '#f472b6';
+      ctx.beginPath(); ctx.moveTo(-7, -42 + bob); ctx.lineTo(-5, -49 + bob); ctx.lineTo(-3, -42 + bob); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(3, -42 + bob); ctx.lineTo(5.5, -49 + bob); ctx.lineTo(7, -42 + bob); ctx.fill();
+      // 손 주변에 둥실 떠다니는 푸른 구슬(오브)
+      const ox = 20 + pulse * 8, oy = -20 + bob + Math.sin(elapsed * 5) * 4;
+      ctx.save();
+      ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 12;
+      ctx.fillStyle = '#7dd3fc';
+      ctx.beginPath(); ctx.arc(ox, oy, 6.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(ox - 1.5, oy - 1.5, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    } else if (h.defId === 'yohan') {
+      // 바람에 흩날리는 붉은 허리끈
+      const scarf = Math.sin(elapsed * 7) * 4;
+      ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-8, -12 + bob); ctx.quadraticCurveTo(-20, -10 + scarf + bob, -26, -2 + scarf + bob); ctx.stroke();
+      // 흑발 포니테일
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.moveTo(-6, -34 + bob); ctx.quadraticCurveTo(-18, -32 + bob, -20, -18 + bob); ctx.quadraticCurveTo(-12, -22 + bob, -6, -30 + bob); ctx.fill();
+      // 짙은 남색·은색 사무라이풍 갑주 + 어깨 갑옷
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath(); ctx.moveTo(-12, 0 + bob); ctx.lineTo(-11, -24 + bob); ctx.lineTo(11, -24 + bob); ctx.lineTo(12, 0 + bob); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#94a3b8';
+      ctx.beginPath(); ctx.ellipse(-11, -21 + bob, 6, 4.5, -0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(11, -21 + bob, 6, 4.5, 0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#dc2626'; ctx.fillRect(-10, -11 + bob, 20, 3.2);
+      // 얼굴 + 흰/붉은 반가면
+      ctx.fillStyle = '#f8d8c8';
+      ctx.beginPath(); ctx.arc(0, -33 + bob, 9.8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath(); ctx.arc(0, -36 + bob, 10, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, -36 + bob, 9, 5.5);
+      ctx.fillStyle = '#dc2626'; ctx.fillRect(1, -34 + bob, 7.5, 2.5);
+      // 쌍검 (강철검 + 아자카나 붉은 검)
+      ctx.save();
+      ctx.translate(12, -16 + bob); ctx.rotate(-0.4 + pulse * 0.9);
+      ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(22, -16); ctx.stroke();
+      ctx.restore();
+      ctx.save();
+      ctx.translate(-10, -14 + bob); ctx.rotate(0.5 - pulse * 0.8);
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(20, 12); ctx.stroke();
+      ctx.restore();
+    } else if (h.defId === 'lucia') {
+      // 데마시아 어깨 망토
+      ctx.fillStyle = '#1d4ed8';
+      ctx.beginPath(); ctx.moveTo(-10, -24 + bob); ctx.lineTo(-19, 0 + bob); ctx.lineTo(14, 0 + bob); ctx.lineTo(10, -24 + bob); ctx.closePath(); ctx.fill();
+      // 흰색·금색 갑주/로브
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath(); ctx.moveTo(-10, 0 + bob); ctx.lineTo(-9, -24 + bob); ctx.lineTo(9, -24 + bob); ctx.lineTo(10, 0 + bob); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#eab308';
+      ctx.fillRect(-9, -12 + bob, 18, 3);
+      ctx.beginPath(); ctx.moveTo(-4, -24 + bob); ctx.lineTo(0, -16 + bob); ctx.lineTo(4, -24 + bob); ctx.closePath(); ctx.fill();
+      // 금발 포니테일/웨이브 + 얼굴
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath(); ctx.ellipse(-7, -26 + bob, 7, 13, 0.35, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff1e0';
+      ctx.beginPath(); ctx.arc(0, -33 + bob, 9.8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath(); ctx.arc(0, -36 + bob, 10.2, Math.PI * 0.92, Math.PI * 0.08); ctx.fill();
+      // 황금 보석 지팡이
+      ctx.save();
+      ctx.translate(15, -14 + bob); ctx.rotate(pulse * 0.45);
+      ctx.strokeStyle = '#eab308'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(0, 14); ctx.lineTo(2, -30); ctx.stroke();
+      ctx.shadowColor = '#fef08a'; ctx.shadowBlur = 10 + Math.sin(elapsed * 8) * 3;
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.arc(2, -33, 5.2, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    } else if (h.defId === 'sera') {
+      // 등 날개/오라 장식
+      ctx.fillStyle = 'rgba(240,171,252,0.55)';
+      ctx.beginPath(); ctx.moveTo(-4, -20 + bob); ctx.lineTo(-22, -32 + bob); ctx.lineTo(-16, -12 + bob); ctx.closePath(); ctx.fill();
+      // 핑크-라벤더 투톤 긴 머리
+      ctx.fillStyle = '#c084fc';
+      ctx.beginPath(); ctx.ellipse(-5, -23 + bob, 11, 18, 0.15, 0, Math.PI * 2); ctx.fill();
+      // 파스텔톤 무대 의상
+      ctx.fillStyle = '#f5d0fe';
+      ctx.beginPath(); ctx.moveTo(-12, 0 + bob); ctx.lineTo(-8, -24 + bob); ctx.lineTo(8, -24 + bob); ctx.lineTo(12, 0 + bob); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 1.8; ctx.stroke();
+      // 얼굴 + 별 머리핀
+      ctx.fillStyle = '#ffedf6';
+      ctx.beginPath(); ctx.arc(0, -33 + bob, 9.8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f9a8d4';
+      ctx.beginPath(); ctx.arc(0, -36 + bob, 10.2, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath(); ctx.arc(7, -39 + bob, 3.6, 0, Math.PI * 2); ctx.fill();
+      // 마이크
+      ctx.save();
+      ctx.translate(14, -18 + bob); ctx.rotate(-0.2 + pulse * 0.4);
+      ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(0, -8); ctx.stroke();
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath(); ctx.arc(0, -10, 3.6, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    } else if (h.defId === 'karin') {
+      // 어두운 긴 머리
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.ellipse(-4, -24 + bob, 10, 16, 0.15, 0, Math.PI * 2); ctx.fill();
+      // 보라빛 생체 슈트
+      ctx.fillStyle = '#4c1d95';
+      ctx.beginPath(); ctx.moveTo(-11, 0 + bob); ctx.lineTo(-10, -24 + bob); ctx.lineTo(10, -24 + bob); ctx.lineTo(11, 0 + bob); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 1.6; ctx.stroke();
+      // 어깨 공허 포드 2개 (에너지 코어 점멸)
+      const coreAlpha = 0.55 + 0.45 * Math.sin(elapsed * 7);
+      [-1, 1].forEach(side => {
+        ctx.fillStyle = '#2e1065';
+        ctx.beginPath();
+        ctx.moveTo(side * 10, -22 + bob);
+        ctx.lineTo(side * 25, -42 + bob);
+        ctx.lineTo(side * 18, -19 + bob);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 1.3; ctx.stroke();
+        ctx.fillStyle = `rgba(232,121,249,${coreAlpha})`;
+        ctx.beginPath(); ctx.arc(side * 19, -31 + bob, 2.8, 0, Math.PI * 2); ctx.fill();
+      });
+      // 얼굴
+      ctx.fillStyle = '#f7d7c4';
+      ctx.beginPath(); ctx.arc(0, -33 + bob, 9.6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.arc(0, -36 + bob, 10, Math.PI, 0); ctx.fill();
+      // 양팔 에너지 블레이드/캐논 포인트
+      ctx.fillStyle = '#e879f9';
+      ctx.beginPath(); ctx.moveTo(10, -14 + bob); ctx.lineTo(22 + pulse * 7, -16 + bob); ctx.lineTo(12, -10 + bob); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+
+    // 상태이상 / 귀환 이펙트
+    if (h.charm > 0) {
+      ctx.fillStyle = '#f472b6'; ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('♥', 0, -76);
+    } else if (h.stun > 0) {
+      ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(0, -56, 16, 6, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    if (h.recallTimer > 0) {
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(0, 6, 31, 14, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // 깔끔한 높이의 이름·레벨 배지 및 체력바
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(`${h.name} Lv.${h.level}`, 0, -71);
+    drawBar(0, -67, 56, 6, h.hp, h.maxHp, h.shield, h.team === 'blue' ? '#4ade80' : '#f87171');
+    ctx.restore();
+  }
+
+  function drawStructure(s) {
+    ctx.save(); ctx.translate(s.x, s.y);
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.beginPath(); ctx.ellipse(0, 8, s.r + 6, s.r * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+    const c = s.team === 'blue' ? '#2563eb' : '#dc2626';
+    if (s.type === 'nexus') {
+      const inv = isNexusInvulnerable(s.team);
+      ctx.fillStyle = c;
+      ctx.beginPath(); ctx.arc(0, -18, 36, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = inv ? '#93c5fd' : '#fff'; ctx.lineWidth = inv ? 5 : 3; ctx.stroke();
+      if (inv) {
+        ctx.strokeStyle = 'rgba(147,197,253,0.75)'; ctx.lineWidth = 3; ctx.setLineDash([8, 6]);
+        ctx.beginPath(); ctx.arc(0, -18, 48, elapsed, elapsed + Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(inv ? '넥서스 (무적)' : '넥서스', 0, -14);
+      drawBar(0, -68, 78, 8, s.hp, s.maxHp, 0, s.team === 'blue' ? '#60a5fa' : '#f87171');
+    } else {
+      ctx.fillStyle = '#334155'; ctx.fillRect(-16, -42, 32, 46);
+      ctx.fillStyle = c; ctx.beginPath(); ctx.arc(0, -48, 22, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke();
+      drawBar(0, -82, 68, 7, s.hp, s.maxHp, 0, s.team === 'blue' ? '#60a5fa' : '#f87171');
+    }
+    ctx.restore();
+  }
+
+  function renderBridge() {
+    ctx.fillStyle = '#070d1d'; ctx.fillRect(0, 0, MAP_W, MAP_H);
+    ctx.save();
+    ctx.translate(P0.x, P0.y);
+    ctx.rotate(ANGLE);
+    // Side abyss walls (2.5D thickness)
+    ctx.fillStyle = '#0e172a';
+    ctx.fillRect(-100, LANE_HALF_W, LANE_LEN + 200, 48);
+    // Deck
+    const grad = ctx.createLinearGradient(0, -LANE_HALF_W, 0, LANE_HALF_W);
+    grad.addColorStop(0, '#172544');
+    grad.addColorStop(0.5, '#22355c');
+    grad.addColorStop(1, '#172544');
+    ctx.fillStyle = grad;
+    ctx.fillRect(-100, -LANE_HALF_W, LANE_LEN + 200, LANE_HALF_W * 2);
+    // Tile lines
+    ctx.strokeStyle = 'rgba(148,179,255,0.12)'; ctx.lineWidth = 2;
+    for (let x = -80; x < LANE_LEN + 160; x += 120) {
+      ctx.beginPath(); ctx.moveTo(x, -LANE_HALF_W); ctx.lineTo(x, LANE_HALF_W); ctx.stroke();
+    }
+    // Borders
+    ctx.strokeStyle = 'rgba(130,170,255,0.45)'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(-100, -LANE_HALF_W); ctx.lineTo(LANE_LEN + 100, -LANE_HALF_W); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-100, LANE_HALF_W); ctx.lineTo(LANE_LEN + 100, LANE_HALF_W); ctx.stroke();
+    ctx.restore();
+  }
+
+  function renderMinimap() {
+    mctx.clearRect(0, 0, miniCanvas.width, miniCanvas.height);
+    const sx = miniCanvas.width / MAP_W, sy = miniCanvas.height / MAP_H;
+    mctx.fillStyle = '#0c152b'; mctx.fillRect(0, 0, miniCanvas.width, miniCanvas.height);
+    mctx.strokeStyle = '#334e85'; mctx.lineWidth = 14; mctx.lineCap = 'round';
+    mctx.beginPath(); mctx.moveTo(P0.x * sx, P0.y * sy); mctx.lineTo(P1.x * sx, P1.y * sy); mctx.stroke();
+    structures.forEach(s => {
+      if (!s.alive) return;
+      mctx.fillStyle = s.team === 'blue' ? '#60a5fa' : '#f87171';
+      mctx.fillRect(s.x * sx - 3, s.y * sy - 3, s.type === 'nexus' ? 7 : 5, s.type === 'nexus' ? 7 : 5);
+    });
+    if (player && player.alive) {
+      mctx.fillStyle = '#4ade80'; mctx.beginPath(); mctx.arc(player.x * sx, player.y * sy, 4, 0, Math.PI * 2); mctx.fill();
+    }
+    if (aiHero && aiHero.alive) {
+      mctx.fillStyle = '#ff5c6c'; mctx.beginPath(); mctx.arc(aiHero.x * sx, aiHero.y * sy, 4, 0, Math.PI * 2); mctx.fill();
+    }
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.save();
+    ctx.translate(canvas.width / 2 - cam.x, canvas.height / 2 - cam.y);
+    renderBridge();
+
+    // Move markers
+    moveMarkers.forEach(m => {
+      ctx.strokeStyle = m.color; ctx.globalAlpha = clamp(m.life * 2, 0, 1); ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.ellipse(m.x, m.y, 18 * (1.2 - m.life), 10 * (1.2 - m.life), 0, 0, Math.PI * 2); ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+
+    // Zones (Lucia E flying orb & landed circle)
+    zones.forEach(z => {
+      if (z.flying) {
+        ctx.save();
+        ctx.fillStyle = z.color || '#fde047';
+        ctx.shadowColor = z.color || '#fde047'; ctx.shadowBlur = 16;
+        ctx.beginPath(); ctx.arc(z.x, z.y - 16, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(z.x, z.y - 16, 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      } else {
+        ctx.fillStyle = z.autoDetonate ? 'rgba(253,224,71,0.22)' : 'rgba(232,121,249,0.2)';
+        ctx.strokeStyle = z.color || '#fde047'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(z.x, z.y, z.r, z.r * 0.68, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+    });
+
+    relics.forEach(r => {
+      ctx.fillStyle = '#4ade80'; ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('+', r.x, r.y + 5);
+    });
+
+    if (player && player.eShadow) {
+      ctx.strokeStyle = 'rgba(226,232,240,0.75)'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.arc(player.eShadow.x, player.eShadow.y, 18, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    }
+
+    // Y-axis depth sorted entities
+    const drawables = [];
+    structures.forEach(s => { if (s.alive) drawables.push({ y: s.y, fn: () => drawStructure(s) }); });
+    units.forEach(u => drawables.push({ y: u.y, fn: () => {
+      ctx.fillStyle = u.team === 'blue' ? '#60a5fa' : '#fb7185';
+      ctx.beginPath(); ctx.arc(u.x, u.y - 8, u.r, 0, Math.PI * 2); ctx.fill();
+      drawBar(u.x, u.y - u.r - 18, 26, 4, u.hp, u.maxHp, 0, u.team === 'blue' ? '#38bdf8' : '#f87171');
+    }}));
+    if (player && player.alive) drawables.push({ y: player.y, fn: () => drawHeroSprite(player) });
+    if (aiHero && aiHero.alive) drawables.push({ y: aiHero.y, fn: () => drawHeroSprite(aiHero) });
+    drawables.sort((a, b) => a.y - b.y).forEach(d => d.fn());
+
+    projectiles.forEach(p => { ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y - 12, p.r, 0, Math.PI * 2); ctx.fill(); });
+    beams.forEach(b => {
+      ctx.save(); ctx.globalAlpha = clamp(b.life * 2, 0, 1); ctx.strokeStyle = b.color; ctx.lineWidth = b.w; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(b.x1, b.y1 - 12); ctx.lineTo(b.x2, b.y2 - 12); ctx.stroke(); ctx.restore();
+    });
+    particles.forEach(pt => { ctx.globalAlpha = clamp(pt.life * 2, 0, 1); ctx.fillStyle = pt.color; ctx.beginPath(); ctx.arc(pt.x, pt.y - 10, pt.r, 0, Math.PI * 2); ctx.fill(); });
+    floatTexts.forEach(ft => { ctx.globalAlpha = clamp(ft.life * 1.4, 0, 1); ctx.fillStyle = ft.color; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(ft.text, ft.x, ft.y); });
+    ctx.globalAlpha = 1;
+    ctx.restore();
+    renderMinimap();
+  }
+
+  function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+  window.addEventListener('resize', resize); resize();
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
+``
