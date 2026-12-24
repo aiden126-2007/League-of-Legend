@@ -78,9 +78,10 @@
     border: 2px solid #60a5fa; background: #0b1224;
     box-shadow: 0 0 12px rgba(96,165,250,0.45);
   }
-  .hud-portrait svg { display: block; width: 100%; height: 100%; }
-  .hud-badge-info { display: flex; flex-direction: column; gap: 4px; }
-  .champ-name { font-weight: 800; font-size: 13.5px; }
+  .hud-portrait img, .hud-portrait svg { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .hud-badge-info { display: flex; flex-direction: column; gap: 3px; }
+  .hud-player-id { font-size: 10.5px; color: #fde047; font-weight: 800; line-height: 1.1; }
+  .champ-name { font-weight: 800; font-size: 13.5px; line-height: 1.1; }
   .bar { width: 130px; height: 10px; background: rgba(255,255,255,0.12); border-radius: 6px; overflow: hidden; }
   .bar > div { height: 100%; transition: width 0.08s linear; }
   .bar.hp > div { background: linear-gradient(90deg, #16a34a, #4ade80); }
@@ -148,6 +149,7 @@
     position: fixed; inset: 0; background: rgba(5,9,20,0.86); backdrop-filter: blur(8px);
     display: flex; align-items: center; justify-content: center; z-index: 40; padding: 14px;
   }
+  #idOverlay { z-index: 55; }
   .modal {
     width: 100%; max-width: 1080px; background: #0f1832; border: 1px solid var(--border);
     border-radius: 18px; padding: 20px; box-shadow: 0 18px 50px rgba(0,0,0,0.65);
@@ -185,7 +187,7 @@
     box-shadow: inset 0 -16px 24px rgba(0,0,0,0.38);
   }
   .c-portrait-big {
-    display: block; width: 100%; height: 100%;
+    display: block; width: 100%; height: 100%; object-fit: cover;
   }
   .champ-badge-row {
     position: absolute; top: 7px; right: 7px; z-index: 2;
@@ -204,19 +206,37 @@
     border-radius: 12px; padding: 8px 12px; margin-bottom: 12px; font-size: 12.5px;
   }
   .auth-avatar {
-    width: 26px; height: 26px; border-radius: 50%; object-fit: cover;
-    border: 1px solid #93c5fd; background: #1e293b;
+    width: 26px; height: 26px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #2563eb, #6366f1);
+    color: #fff; font-weight: 900; font-size: 12px; flex-shrink: 0;
+    border: 1px solid #93c5fd;
   }
   .auth-chip {
     display: inline-flex; align-items: center; gap: 6px;
     font-weight: 700; color: #dbeafe;
   }
-  .btn-google {
-    background: #fff; color: #1f2937; border: none; border-radius: 8px;
-    padding: 5px 10px; font-size: 12px; font-weight: 800; cursor: pointer;
-    display: inline-flex; align-items: center; gap: 6px;
+  .btn-login {
+    background: linear-gradient(90deg, #f8fafc, #e2e8f0); color: #0f172a; border: none; border-radius: 8px;
+    padding: 5px 11px; font-size: 12px; font-weight: 800; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px;
   }
-  .btn-google:hover { background: #e5e7eb; }
+  .btn-login:hover { filter: brightness(0.95); }
+  .id-input {
+    width: 100%; padding: 11px 13px; border-radius: 10px;
+    border: 1.5px solid var(--border); background: #070d1d; color: #f8fafc;
+    font-size: 15px; font-weight: 700; outline: none;
+    user-select: text; -webkit-user-select: text;
+  }
+  .id-input:focus { border-color: #60a5fa; box-shadow: 0 0 0 3px rgba(59,130,246,0.22); }
+  .id-error { min-height: 18px; margin-top: 6px; font-size: 12px; color: #fca5a5; font-weight: 700; }
+  .modal-actions { display: flex; gap: 8px; margin-top: 12px; justify-content: flex-end; }
+  .btn-primary {
+    background: linear-gradient(90deg, #2563eb, #6366f1); color: #fff; border: none;
+    padding: 8px 16px; border-radius: 9px; font-size: 13px; font-weight: 800; cursor: pointer;
+  }
+  .btn-primary:hover { filter: brightness(1.08); }
+
   .status-badge {
     font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 99px;
     border: 1px solid transparent; white-space: nowrap; backdrop-filter: blur(4px);
@@ -236,7 +256,7 @@
     position: fixed; top: 62px; left: 50%; transform: translateX(-50%);
     background: rgba(15,23,42,0.95); border: 1px solid #f5c542; color: #fef3c7;
     padding: 8px 14px; border-radius: 10px; font-size: 12.5px; font-weight: 700;
-    z-index: 60; box-shadow: 0 8px 24px rgba(0,0,0,0.5); pointer-events: none;
+    z-index: 70; box-shadow: 0 8px 24px rgba(0,0,0,0.5); pointer-events: none;
   }
   .c-stats { font-size: 10.5px; color: #dbeafe; background: rgba(0,0,0,0.28); padding: 4px 6px; border-radius: 7px; text-align: center; }
   .champ-card ul { margin: 0; padding-left: 15px; font-size: 10.5px; color: #c7d5f5; line-height: 1.45; }
@@ -288,11 +308,12 @@
   <button id="muteBtn" class="btn">🔊</button>
   <button id="restartBtn" class="btn">다시하기</button>
   <span class="interactive" id="topAuthWrap" style="display:inline-flex;align-items:center;gap:6px;">
-    <button id="topGoogleLoginBtn" class="btn-google">G 로그인</button>
+    <button id="topLoginBtn" class="btn-login">🔑 로그인</button>
     <span id="topUserInfo" class="auth-chip hidden">
-      <img id="topUserAvatar" class="auth-avatar" src="https://placehold.co/32x32/1e293b/ffffff?text=U" alt="프로필" />
+      <span id="topUserAvatar" class="auth-avatar">U</span>
       <span id="topUserName"></span>
     </span>
+    <button id="topEditIdBtn" class="btn">✏️ 아이디 변경</button>
     <button id="topLogoutBtn" class="btn hidden">로그아웃</button>
   </span>
 </div>
@@ -305,6 +326,7 @@
   <div class="champ-badge">
     <div class="hud-portrait" id="hudPortrait"></div>
     <div class="hud-badge-info">
+      <div class="hud-player-id" id="hudPlayerId">게스트</div>
       <div class="champ-name" id="hudChampName">가레온 Lv.1</div>
       <div class="bar hp"><div id="hudHpBar" style="width:100%"></div></div>
       <div class="bar mp"><div id="hudMpBar" style="width:100%"></div></div>
@@ -351,16 +373,17 @@
 <div class="overlay" id="startOverlay">
   <div class="modal">
     <h1>⚔️ 리그 오브 단일라인 (칼바람 나락 2.5D)</h1>
-    <p class="sub">팀당 포탑 2개(2800 / 3400 HP)를 모두 파괴해야 <b>무적 넥서스(4200 HP)</b>를 공격할 수 있습니다.</p>
+    <p class="sub">팀당 포탑 2개(2800 / 3400 HP)를 모두 파괴해야 <b>무적 넥서스(4200 HP)</b>를 공격할 수 있어.</p>
 
     <div class="auth-bar" id="startAuthBar">
-      <button id="startGoogleLoginBtn" class="btn-google">G Google 계정 로그인</button>
+      <button id="startLoginBtn" class="btn-login">🔑 아이디로 로그인</button>
       <span id="startUserInfo" class="auth-chip hidden">
-        <img id="startUserAvatar" class="auth-avatar" src="https://placehold.co/32x32/1e293b/ffffff?text=U" alt="프로필" />
+        <span id="startUserAvatar" class="auth-avatar">U</span>
         <span id="startUserName"></span>
       </span>
+      <button id="startEditIdBtn" class="btn">✏️ 아이디 변경</button>
       <button id="startLogoutBtn" class="btn hidden">로그아웃</button>
-      <span id="authStatusText" style="color:#9eb2db;font-size:12px;">게스트 모드: 기본 체험 챔피언(가레온) 플레이 가능 · Google 로그인 시 1종 무료 영구 획득!</span>
+      <span id="authStatusText" style="color:#9eb2db;font-size:12px;">게스트 모드: 기본 체험 챔피언(가레온) 플레이 가능 · 로그인 시 5종 중 1종 무료 획득!</span>
     </div>
 
     <div class="section-title">1. 내 챔피언 선택 (5종)</div>
@@ -369,61 +392,7 @@
 
       <!-- 1. 가레온 (가렌 기반) -->
       <div class="champ-card selected" data-id="gareon">
-        <div class="c-art-wrap">
-          <svg class="c-portrait-big" viewBox="0 0 180 160" preserveAspectRatio="xMidYMid slice">
-            <defs>
-              <linearGradient id="bgGaren" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#0f234a"/><stop offset="55%" stop-color="#1e3a8a"/><stop offset="100%" stop-color="#172554"/>
-              </linearGradient>
-              <radialGradient id="glowGaren" cx="50%" cy="35%" r="55%">
-                <stop offset="0%" stop-color="#fde047" stop-opacity="0.38"/><stop offset="100%" stop-color="#fde047" stop-opacity="0"/>
-              </radialGradient>
-              <linearGradient id="steelBlade" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#e0f2fe"/><stop offset="50%" stop-color="#94a3b8"/><stop offset="100%" stop-color="#475569"/>
-              </linearGradient>
-              <linearGradient id="armorBlue" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#60a5fa"/><stop offset="45%" stop-color="#1d4ed8"/><stop offset="100%" stop-color="#1e3a8a"/>
-              </linearGradient>
-            </defs>
-            <rect width="180" height="160" fill="url(#bgGaren)"/>
-            <circle cx="90" cy="56" r="78" fill="url(#glowGaren)"/>
-            <!-- 빛줄기 배경 -->
-            <path d="M90,0 L125,160 L55,160 Z" fill="#93c5fd" opacity="0.08"/>
-            <path d="M18,0 L62,160 L34,160 Z" fill="#fde047" opacity="0.06"/>
-            <!-- 거대 황금 대검 (등 뒤 대각선) -->
-            <g transform="translate(132,82) rotate(32)">
-              <polygon points="-11,20 11,20 8,-86 0,-102 -8,-86" fill="url(#steelBlade)" stroke="#f8fafc" stroke-width="1.2"/>
-              <line x1="0" y1="-94" x2="0" y2="18" stroke="#fef08a" stroke-width="2.4" opacity="0.9"/>
-              <rect x="-24" y="18" width="48" height="9" rx="3" fill="#eab308" stroke="#fef08a" stroke-width="1"/>
-              <circle cx="0" cy="22.5" r="4" fill="#38bdf8"/>
-              <rect x="-5" y="27" width="10" height="26" rx="2" fill="#475569"/>
-            </g>
-            <!-- 휘날리는 로열 블루 망토 -->
-            <path d="M34,94 Q90,72 146,94 L162,160 L18,160 Z" fill="#1e40af"/>
-            <path d="M38,98 Q90,82 142,98 L152,160 L28,160 Z" fill="#1d4ed8" opacity="0.6"/>
-            <!-- 거대한 어깨 견갑(폴드론) -->
-            <path d="M22,118 Q26,80 62,84 L68,128 L26,130 Z" fill="url(#armorBlue)" stroke="#facc15" stroke-width="2.8"/>
-            <path d="M158,118 Q154,80 118,84 L112,128 L154,130 Z" fill="url(#armorBlue)" stroke="#facc15" stroke-width="2.8"/>
-            <path d="M30,96 Q46,90 60,96" fill="none" stroke="#fef08a" stroke-width="2"/>
-            <path d="M120,96 Q134,90 150,96" fill="none" stroke="#fef08a" stroke-width="2"/>
-            <!-- 흉갑 -->
-            <path d="M56,92 L124,92 L130,160 L50,160 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/>
-            <path d="M62,96 L90,144 L118,96 L90,104 Z" fill="url(#armorBlue)" stroke="#facc15" stroke-width="2"/>
-            <polygon points="90,104 97,118 90,134 83,118" fill="#fef08a"/>
-            <!-- 목/얼굴 -->
-            <rect x="80" y="76" width="20" height="18" rx="4" fill="#d9a684"/>
-            <path d="M69,48 Q90,34 111,48 L112,72 Q90,94 68,72 Z" fill="#f1c5a4"/>
-            <!-- 턱 음영 & 강인한 이목구비 -->
-            <path d="M72,72 Q90,88 108,72 Q90,82 72,72Z" fill="#d9a684" opacity="0.5"/>
-            <path d="M74,56 L84,59 M106,56 L96,59" stroke="#451a03" stroke-width="2.8" stroke-linecap="round"/>
-            <circle cx="80" cy="63" r="2.6" fill="#0f172a"/><circle cx="100" cy="63" r="2.6" fill="#0f172a"/>
-            <circle cx="79.2" cy="62.2" r="0.9" fill="#fff"/><circle cx="99.2" cy="62.2" r="0.9" fill="#fff"/>
-            <path d="M84,77 Q90,79 96,77" fill="none" stroke="#92400e" stroke-width="2" stroke-linecap="round"/>
-            <!-- 스타일리시한 갈색 머리 -->
-            <path d="M64,56 Q62,28 84,22 Q98,18 114,32 Q122,42 114,58 L108,46 Q92,34 72,46 Z" fill="#5c3317"/>
-            <path d="M72,30 Q92,22 110,36" fill="none" stroke="#92400e" stroke-width="2.4"/>
-          </svg>
-        </div>
+        <div class="c-art-wrap"></div>
         <div class="c-meta">
           <div class="c-title">가레온</div>
           <div class="c-base">(가렌 기반)</div>
@@ -440,55 +409,7 @@
 
       <!-- 2. 이안 (마스터 이 기반) -->
       <div class="champ-card" data-id="yian">
-        <div class="c-art-wrap">
-          <svg class="c-portrait-big" viewBox="0 0 180 160" preserveAspectRatio="xMidYMid slice">
-            <defs>
-              <linearGradient id="bgYi" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#052e2b"/><stop offset="55%" stop-color="#0f766e"/><stop offset="100%" stop-color="#042f2e"/>
-              </linearGradient>
-              <radialGradient id="glowYi" cx="50%" cy="40%" r="55%">
-                <stop offset="0%" stop-color="#4ade80" stop-opacity="0.45"/><stop offset="100%" stop-color="#4ade80" stop-opacity="0"/>
-              </radialGradient>
-              <linearGradient id="jadeBlade" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stop-color="#bbf7d0"/><stop offset="50%" stop-color="#34d399"/><stop offset="100%" stop-color="#059669"/>
-              </linearGradient>
-            </defs>
-            <rect width="180" height="160" fill="url(#bgYi)"/>
-            <circle cx="90" cy="60" r="76" fill="url(#glowYi)"/>
-            <!-- 검기 바람 선 -->
-            <path d="M12,118 Q68,72 168,26" fill="none" stroke="#86efac" stroke-width="2.2" opacity="0.5"/>
-            <path d="M24,136 Q86,88 172,46" fill="none" stroke="#5eead4" stroke-width="1.6" opacity="0.4"/>
-            <!-- 우주류 카타나 -->
-            <g transform="translate(96,98) rotate(-26)">
-              <polygon points="-4,10 4,10 2,-98 -3,-86" fill="url(#jadeBlade)" stroke="#ecfdf5" stroke-width="1"/>
-              <rect x="-12" y="10" width="24" height="5" rx="2" fill="#facc15"/>
-              <rect x="-3.5" y="15" width="7" height="24" fill="#134e4a"/>
-            </g>
-            <!-- 휘날리는 짙은 청록 스카프 -->
-            <path d="M74,88 Q36,84 10,118 Q42,108 78,108 Z" fill="#115e59" stroke="#2dd4bf" stroke-width="1.2"/>
-            <!-- 아이오니아 흰/청록 튜닉 -->
-            <path d="M48,104 Q90,82 132,104 L144,160 L36,160 Z" fill="#f1f5f9"/>
-            <path d="M52,106 L90,152 L128,106 L128,160 L52,160 Z" fill="#0d9488"/>
-            <path d="M68,102 L90,136 L112,102" fill="none" stroke="#facc15" stroke-width="2.5"/>
-            <!-- 어깨 보호대 -->
-            <path d="M44,102 Q58,88 74,98 L68,118 L44,116 Z" fill="#0f766e" stroke="#facc15" stroke-width="1.8"/>
-            <path d="M136,102 Q122,88 106,98 L112,118 L136,116 Z" fill="#0f766e" stroke="#facc15" stroke-width="1.8"/>
-            <!-- 얼굴 + 수염 -->
-            <path d="M70,48 Q90,34 110,48 L110,74 Q90,94 70,74 Z" fill="#e9bea0"/>
-            <path d="M76,72 Q90,92 104,72 Q96,82 90,82 Q84,82 76,72 Z" fill="#1e293b"/>
-            <!-- 묶은 머리/투구 -->
-            <path d="M66,52 Q90,16 114,52 L112,42 Q90,26 68,42 Z" fill="#0f172a"/>
-            <circle cx="90" cy="24" r="10" fill="#0f172a" stroke="#facc15" stroke-width="1.8"/>
-            <!-- 상징적인 다중 렌즈 라임그린 고글 -->
-            <rect x="64" y="47" width="52" height="19" rx="8" fill="#1e293b" stroke="#facc15" stroke-width="1.8"/>
-            <circle cx="77" cy="56.5" r="5.5" fill="#4ade80" stroke="#ecfdf5" stroke-width="1"/>
-            <circle cx="90" cy="56.5" r="6.2" fill="#86efac" stroke="#ecfdf5" stroke-width="1"/>
-            <circle cx="103" cy="56.5" r="5.5" fill="#4ade80" stroke="#ecfdf5" stroke-width="1"/>
-            <circle cx="75.5" cy="55" r="1.8" fill="#fff"/>
-            <circle cx="88.5" cy="55" r="2" fill="#fff"/>
-            <circle cx="101.5" cy="55" r="1.8" fill="#fff"/>
-          </svg>
-        </div>
+        <div class="c-art-wrap"></div>
         <div class="c-meta">
           <div class="c-title">이안</div>
           <div class="c-base">(마스터 이 기반)</div>
@@ -505,47 +426,7 @@
 
       <!-- 3. 루시아 (럭스 기반) -->
       <div class="champ-card" data-id="lucia">
-        <div class="c-art-wrap">
-          <svg class="c-portrait-big" viewBox="0 0 180 160" preserveAspectRatio="xMidYMid slice">
-            <defs>
-              <linearGradient id="bgLux" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#1e1b4b"/><stop offset="55%" stop-color="#3730a3"/><stop offset="100%" stop-color="#422006"/>
-              </linearGradient>
-              <radialGradient id="glowLux" cx="72%" cy="32%" r="55%">
-                <stop offset="0%" stop-color="#fef08a" stop-opacity="0.72"/><stop offset="100%" stop-color="#fef08a" stop-opacity="0"/>
-              </radialGradient>
-              <linearGradient id="goldHair" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#fef08a"/><stop offset="60%" stop-color="#facc15"/><stop offset="100%" stop-color="#ca8a04"/>
-              </linearGradient>
-            </defs>
-            <rect width="180" height="160" fill="url(#bgLux)"/>
-            <circle cx="132" cy="48" r="78" fill="url(#glowLux)"/>
-            <!-- 반짝이는 빛의 별들 -->
-            <polygon points="34,34 37,43 46,46 37,49 34,58 31,49 22,46 31,43" fill="#fef08a" opacity="0.8"/>
-            <polygon points="154,96 156,102 162,104 156,106 154,112 152,106 146,104 152,102" fill="#fff" opacity="0.85"/>
-            <!-- 흐르는 금발 웨이브 뒷머리 -->
-            <path d="M52,58 Q36,112 58,154 L122,154 Q144,112 128,58 Z" fill="url(#goldHair)"/>
-            <!-- 데마시아 푸른 어깨 망토 -->
-            <path d="M36,108 Q90,82 144,108 L156,160 L24,160 Z" fill="#1d4ed8"/>
-            <!-- 흰/금색 마법사 갑주 의상 -->
-            <path d="M54,98 Q90,84 126,98 L132,160 L48,160 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
-            <path d="M62,98 L90,136 L118,98" fill="none" stroke="#eab308" stroke-width="4"/>
-            <polygon points="90,104 97,118 90,132 83,118" fill="#fef08a" stroke="#eab308" stroke-width="1.2"/>
-            <!-- 얼굴 -->
-            <path d="M66,52 Q90,34 114,52 L113,74 Q90,98 67,74 Z" fill="#ffefe2"/>
-            <circle cx="79" cy="64" r="3.4" fill="#1d4ed8"/><circle cx="101" cy="64" r="3.4" fill="#1d4ed8"/>
-            <circle cx="77.8" cy="62.5" r="1.2" fill="#fff"/><circle cx="99.8" cy="62.5" r="1.2" fill="#fff"/>
-            <path d="M84,78 Q90,82 96,78" fill="none" stroke="#e11d48" stroke-width="1.8" stroke-linecap="round"/>
-            <!-- 앞머리 -->
-            <path d="M60,58 Q64,26 90,22 Q116,26 120,58 Q106,38 90,42 Q74,38 60,58 Z" fill="url(#goldHair)"/>
-            <!-- 황금 수정 지팡이 -->
-            <g transform="translate(136,88) rotate(12)">
-              <rect x="-3.5" y="-42" width="7" height="118" rx="3" fill="#eab308" stroke="#fef08a" stroke-width="1"/>
-              <polygon points="0,-68 14,-46 0,-28 -14,-46" fill="#fef08a" stroke="#fff" stroke-width="1.5"/>
-              <circle cx="0" cy="-47" r="6.5" fill="#fff"/>
-            </g>
-          </svg>
-        </div>
+        <div class="c-art-wrap"></div>
         <div class="c-meta">
           <div class="c-title">루시아</div>
           <div class="c-base">(럭스 기반)</div>
@@ -562,52 +443,7 @@
 
       <!-- 4. 벨라 (미스 포츈 기반) -->
       <div class="champ-card" data-id="bella">
-        <div class="c-art-wrap">
-          <svg class="c-portrait-big" viewBox="0 0 180 160" preserveAspectRatio="xMidYMid slice">
-            <defs>
-              <linearGradient id="bgMF" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#3b0a1a"/><stop offset="55%" stop-color="#7f1d1d"/><stop offset="100%" stop-color="#451a03"/>
-              </linearGradient>
-              <radialGradient id="glowMF" cx="50%" cy="38%" r="55%">
-                <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.38"/><stop offset="100%" stop-color="#fbbf24" stop-opacity="0"/>
-              </radialGradient>
-              <linearGradient id="redHair" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#ef4444"/><stop offset="55%" stop-color="#b91c1c"/><stop offset="100%" stop-color="#7f1d1d"/>
-              </linearGradient>
-            </defs>
-            <rect width="180" height="160" fill="url(#bgMF)"/>
-            <circle cx="90" cy="60" r="76" fill="url(#glowMF)"/>
-            <!-- 풍성한 붉은 웨이브 머리 -->
-            <path d="M40,66 Q26,118 52,158 L128,158 Q154,118 140,66 Z" fill="url(#redHair)"/>
-            <!-- 해적 코트 (네이비 + 버건디 + 금단추) -->
-            <path d="M44,106 Q90,88 136,106 L146,160 L34,160 Z" fill="#1e293b"/>
-            <path d="M62,102 L90,148 L118,102 L128,160 L52,160 Z" fill="#991b1b"/>
-            <circle cx="76" cy="126" r="2.6" fill="#facc15"/><circle cx="104" cy="126" r="2.6" fill="#facc15"/>
-            <circle cx="76" cy="142" r="2.6" fill="#facc15"/><circle cx="104" cy="142" r="2.6" fill="#facc15"/>
-            <rect x="64" y="102" width="52" height="5" fill="#eab308"/>
-            <!-- 얼굴 -->
-            <path d="M66,58 Q90,42 114,58 L113,80 Q90,102 67,80 Z" fill="#ffe8d6"/>
-            <circle cx="79" cy="70" r="3.1" fill="#0f766e"/><circle cx="101" cy="70" r="3.1" fill="#0f766e"/>
-            <circle cx="78" cy="68.8" r="1.1" fill="#fff"/><circle cx="100" cy="68.8" r="1.1" fill="#fff"/>
-            <path d="M84,84 Q92,88 98,83" fill="none" stroke="#be123c" stroke-width="2" stroke-linecap="round"/>
-            <!-- 상징적인 해적 삼각모 + 금테 + 흰 깃털 -->
-            <path d="M114,32 Q142,10 156,36 Q136,38 118,46 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
-            <path d="M28,54 Q90,4 152,54 Q90,40 28,54 Z" fill="#450a0a" stroke="#facc15" stroke-width="2.6"/>
-            <path d="M44,50 Q90,34 136,50 L122,60 Q90,48 58,60 Z" fill="#1e293b"/>
-            <circle cx="90" cy="34" r="5" fill="#facc15"/>
-            <!-- 쌍권총 (좌/우 황동 총신) -->
-            <g transform="translate(36,122) rotate(-18)">
-              <rect x="-12" y="-6" width="32" height="9" rx="2" fill="#cbd5e1" stroke="#475569" stroke-width="1"/>
-              <rect x="-14" y="1" width="12" height="16" rx="2" fill="#92400e"/>
-              <circle cx="22" cy="-1.5" r="4" fill="#fde047" opacity="0.85"/>
-            </g>
-            <g transform="translate(144,122) rotate(18)">
-              <rect x="-20" y="-6" width="32" height="9" rx="2" fill="#cbd5e1" stroke="#475569" stroke-width="1"/>
-              <rect x="2" y="1" width="12" height="16" rx="2" fill="#92400e"/>
-              <circle cx="-22" cy="-1.5" r="4" fill="#fde047" opacity="0.85"/>
-            </g>
-          </svg>
-        </div>
+        <div class="c-art-wrap"></div>
         <div class="c-meta">
           <div class="c-title">벨라</div>
           <div class="c-base">(미스 포츈 기반)</div>
@@ -624,42 +460,7 @@
 
       <!-- 5. 세라 (세라핀 기반) -->
       <div class="champ-card" data-id="sera">
-        <div class="c-art-wrap">
-          <svg class="c-portrait-big" viewBox="0 0 180 160" preserveAspectRatio="xMidYMid slice">
-            <defs>
-              <linearGradient id="bgSera" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#2e1065"/><stop offset="55%" stop-color="#701a75"/><stop offset="100%" stop-color="#1e1b4b"/>
-              </linearGradient>
-              <linearGradient id="seraHair" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#f9a8d4"/><stop offset="55%" stop-color="#e879f9"/><stop offset="100%" stop-color="#8b5cf6"/>
-              </linearGradient>
-            </defs>
-            <rect width="180" height="160" fill="url(#bgSera)"/>
-            <!-- 음표/별 배경 장식 -->
-            <text x="26" y="44" fill="#7dd3fc" font-size="22" opacity="0.75">♪</text>
-            <text x="140" y="54" fill="#f9a8d4" font-size="24" opacity="0.75">♫</text>
-            <!-- 은빛 호버 스테이지 -->
-            <ellipse cx="90" cy="146" rx="68" ry="14" fill="#e2e8f0" opacity="0.32" stroke="#f0abfc" stroke-width="2"/>
-            <!-- 핑크-라벤더 투톤 긴 머리 -->
-            <path d="M36,56 Q24,116 48,154 L132,154 Q156,116 144,56 Z" fill="url(#seraHair)"/>
-            <!-- 파스텔 무대 드레스 -->
-            <path d="M56,100 Q90,86 124,100 L132,150 L48,150 Z" fill="#f5d0fe" stroke="#f472b6" stroke-width="2"/>
-            <path d="M68,100 L90,124 L112,100" fill="none" stroke="#38bdf8" stroke-width="2.5"/>
-            <!-- 얼굴 -->
-            <path d="M66,52 Q90,34 114,52 L113,74 Q90,96 67,74 Z" fill="#ffedf6"/>
-            <circle cx="79" cy="64" r="3.4" fill="#6b21a8"/><circle cx="101" cy="64" r="3.4" fill="#6b21a8"/>
-            <circle cx="77.8" cy="62.5" r="1.2" fill="#fff"/><circle cx="99.8" cy="62.5" r="1.2" fill="#fff"/>
-            <path d="M84,78 Q90,82 96,78" fill="none" stroke="#db2777" stroke-width="1.8" stroke-linecap="round"/>
-            <!-- 앞머리 + 푸른 별 머리핀 -->
-            <path d="M60,56 Q66,24 90,20 Q114,24 120,56 Q104,36 90,40 Q76,36 60,56 Z" fill="#f9a8d4"/>
-            <polygon points="112,34 116,44 126,45 118,51 120,61 112,56 104,61 106,51 98,45 108,44" fill="#38bdf8" stroke="#fff" stroke-width="1"/>
-            <!-- 마이크 -->
-            <g transform="translate(136,112) rotate(-14)">
-              <rect x="-3" y="-12" width="6" height="36" rx="2" fill="#e2e8f0"/>
-              <circle cx="0" cy="-16" r="7.5" fill="#38bdf8" stroke="#fff" stroke-width="1.5"/>
-            </g>
-          </svg>
-        </div>
+        <div class="c-art-wrap"></div>
         <div class="c-meta">
           <div class="c-title">세라</div>
           <div class="c-base">(세라핀 기반)</div>
@@ -701,6 +502,20 @@
   </div>
 </div>
 
+<!-- ID Input / Rename Overlay -->
+<div class="overlay hidden" id="idOverlay">
+  <div class="modal" style="max-width:400px;">
+    <h1 id="idModalTitle" style="font-size:20px;">✏️ 아이디 변경</h1>
+    <p id="idModalDesc" class="sub" style="margin-bottom:10px;">게임과 상단 바에 표시될 내 아이디를 입력해 줘. (1~16자)</p>
+    <input id="idInput" class="id-input" type="text" maxlength="16" placeholder="예: 칼바람고수" autocomplete="off" />
+    <div id="idErrorText" class="id-error"></div>
+    <div class="modal-actions">
+      <button id="cancelIdBtn" class="btn">취소</button>
+      <button id="saveIdBtn" class="btn-primary">저장</button>
+    </div>
+  </div>
+</div>
+
 <!-- Shop Overlay -->
 <div class="overlay hidden" id="shopOverlay">
   <div class="modal" style="max-width:640px;">
@@ -708,7 +523,7 @@
       <h1 style="font-size:20px;margin:0;">🛒 상점 (중복 구매 가능)</h1>
       <button class="btn" id="closeShopBtn">닫기 (P/Esc)</button>
     </div>
-    <p class="sub" style="margin-top:6px;">보유 골드: <b id="shopGold" style="color:var(--gold)">500</b>G · 같은 아이템을 제한 없이 여러 개 구매할 수 있습니다.</p>
+    <p class="sub" style="margin-top:6px;">보유 골드: <b id="shopGold" style="color:var(--gold)">500</b>G · 같은 아이템을 제한 없이 여러 개 구매할 수 있어.</p>
     <div class="shop-grid" id="shopGrid"></div>
   </div>
 </div>
@@ -717,18 +532,14 @@
 <div class="overlay hidden" id="endOverlay">
   <div class="modal" style="max-width:420px;text-align:center;">
     <h1 id="endTitle">승리!</h1>
-    <p class="sub" id="endDesc">적의 넥서스를 파괴했습니다.</p>
+    <p class="sub" id="endDesc">적의 넥서스를 파괴했어.</p>
     <button class="start-btn" id="playAgainBtn">다시 시작</button>
   </div>
 </div>
 
 <div id="toastMsg" class="toast-msg hidden"></div>
 
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
+<script>
 (() => {
   const canvas = document.getElementById('gameCanvas');
   const ctx = canvas.getContext('2d');
@@ -817,10 +628,10 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
     { id: 'rabadon', name: '마법사의 모자', price: 1050, desc: '주문력 +60', apply: p => { p.ap += 60; } }
   ];
 
-  // --- High-Detail Handsome Anime-Heroic Portrait SVGs (Reusable across Start Cards, HUD, Canvas, Minimap) ---
+  // --- High-Detail Handsome Portrait SVGs (Data URL로 변환해 카드 · HUD · 캔버스 · 미니맵에 공통 반영) ---
   function getChampionPortraitSVG(defId) {
     if (defId === 'gareon') {
-      return `<svg class="c-portrait-big" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 160" preserveAspectRatio="xMidYMid slice">
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 160" preserveAspectRatio="xMidYMid slice">
         <defs>
           <linearGradient id="bgGaren2" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stop-color="#0b1d3f"/><stop offset="55%" stop-color="#1e40af"/><stop offset="100%" stop-color="#0f172a"/>
@@ -838,39 +649,34 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
         <rect width="180" height="160" fill="url(#bgGaren2)"/>
         <circle cx="122" cy="44" r="88" fill="url(#rimGaren)"/>
         <path d="M96,0 L144,160 L64,160 Z" fill="#bfdbfe" opacity="0.08"/>
-        <!-- 대검 -->
         <g transform="translate(136,80) rotate(30)">
           <polygon points="-10,20 10,20 7,-92 0,-108 -7,-92" fill="#e2e8f0" stroke="#fff" stroke-width="1"/>
           <line x1="0" y1="-98" x2="0" y2="18" stroke="#fef08a" stroke-width="2.6"/>
           <rect x="-24" y="18" width="48" height="9" rx="3" fill="#eab308" stroke="#fef08a" stroke-width="1.2"/>
           <circle cx="0" cy="22.5" r="4" fill="#38bdf8"/>
         </g>
-        <!-- 망토 & 갑주 -->
         <path d="M26,98 Q90,74 154,98 L168,160 L12,160 Z" fill="#1e3a8a"/>
         <path d="M20,120 Q28,80 64,86 L70,132 L26,134 Z" fill="url(#gArmor)" stroke="#facc15" stroke-width="2.6"/>
         <path d="M160,120 Q152,80 116,86 L110,132 L154,134 Z" fill="url(#gArmor)" stroke="#facc15" stroke-width="2.6"/>
         <path d="M56,94 L124,94 L132,160 L48,160 Z" fill="#e2e8f0"/>
         <path d="M62,96 L90,146 L118,96 L90,104 Z" fill="url(#gArmor)" stroke="#facc15" stroke-width="2"/>
         <polygon points="90,104 97,118 90,136 83,118" fill="#fef08a"/>
-        <!-- 목 & 조각 같은 턱선 -->
         <rect x="81" y="76" width="18" height="19" rx="4" fill="#d9a684"/>
         <path d="M70,46 Q90,34 110,46 L110,69 Q104,84 90,89 Q76,84 70,69 Z" fill="#f5cfb0"/>
         <path d="M72,70 Q90,88 108,70 Q94,81 72,70 Z" fill="#cfa07e" opacity="0.45"/>
-        <!-- 눈빛 & 하이라이트 -->
         <path d="M73,55 L85,58 M107,55 L95,58" stroke="#3b1d0c" stroke-width="2.8" stroke-linecap="round"/>
         <ellipse cx="79.5" cy="62.5" rx="3.2" ry="2.2" fill="#0f172a"/>
         <ellipse cx="100.5" cy="62.5" rx="3.2" ry="2.2" fill="#0f172a"/>
         <circle cx="78.5" cy="61.6" r="1.1" fill="#e0f2fe"/><circle cx="99.5" cy="61.6" r="1.1" fill="#e0f2fe"/>
         <path d="M89,64 L87.5,71 L91.5,71" fill="none" stroke="#c89572" stroke-width="1.3" stroke-linecap="round"/>
         <path d="M84,78 Q90,80.5 96,78" fill="none" stroke="#8a4b2c" stroke-width="1.9" stroke-linecap="round"/>
-        <!-- 레이어드 갈색 머리 + 윤기 -->
         <path d="M62,58 Q58,24 88,18 Q112,16 120,40 Q122,52 114,60 L108,43 Q96,36 86,44 Q74,36 67,50 Z" fill="url(#gHair)"/>
         <path d="M72,29 Q94,20 112,34" fill="none" stroke="#b47a44" stroke-width="2.6" opacity="0.7" stroke-linecap="round"/>
         <path d="M66,46 Q74,35 84,38" fill="none" stroke="#d9a679" stroke-width="1.5" opacity="0.6"/>
       </svg>`;
     }
     if (defId === 'yian') {
-      return `<svg class="c-portrait-big" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 160" preserveAspectRatio="xMidYMid slice">
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 160" preserveAspectRatio="xMidYMid slice">
         <defs>
           <linearGradient id="bgYi2" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stop-color="#022c22"/><stop offset="55%" stop-color="#0f766e"/><stop offset="100%" stop-color="#042f2e"/>
@@ -882,24 +688,19 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
         <rect width="180" height="160" fill="url(#bgYi2)"/>
         <circle cx="90" cy="58" r="82" fill="url(#glowYi2)"/>
         <path d="M10,120 Q72,68 172,22" fill="none" stroke="#86efac" stroke-width="2.4" opacity="0.55"/>
-        <!-- 카타나 -->
         <g transform="translate(102,96) rotate(-28)">
           <polygon points="-4,12 4,12 2,-102 -3,-88" fill="#a7f3d0" stroke="#ecfdf5" stroke-width="1.1"/>
           <rect x="-13" y="12" width="26" height="5" rx="2" fill="#facc15"/>
         </g>
-        <!-- 청록 스카프 & 튜닉 -->
         <path d="M70,88 Q28,84 8,120 Q42,108 78,108 Z" fill="#115e59" stroke="#2dd4bf" stroke-width="1.4"/>
         <path d="M46,104 Q90,82 134,104 L146,160 L34,160 Z" fill="#f1f5f9"/>
         <path d="M52,106 L90,152 L128,106 L128,160 L52,160 Z" fill="#0d9488"/>
         <path d="M68,102 L90,136 L112,102" fill="none" stroke="#facc15" stroke-width="2.6"/>
-        <!-- 날렵한 얼굴선 -->
         <path d="M71,48 Q90,34 109,48 L108,71 Q101,85 90,90 Q79,85 72,71 Z" fill="#edc5a8"/>
         <path d="M78,74 Q90,89 102,74 Q95,82 90,82 Q85,82 78,74 Z" fill="#1e293b" opacity="0.88"/>
-        <!-- 흑발 & 묶은 머리 -->
         <path d="M64,52 Q88,12 116,52 L112,41 Q90,22 68,41 Z" fill="#0f172a"/>
         <circle cx="90" cy="21" r="10.5" fill="#0f172a" stroke="#facc15" stroke-width="2"/>
         <path d="M74,29 Q90,18 106,29" fill="none" stroke="#475569" stroke-width="2" opacity="0.7"/>
-        <!-- 7렌즈 에메랄드 바이저 고글 -->
         <rect x="62" y="45" width="56" height="20" rx="9" fill="#0f172a" stroke="#facc15" stroke-width="2"/>
         <circle cx="72" cy="55" r="3.4" fill="#4ade80" stroke="#ecfdf5" stroke-width="0.9"/>
         <circle cx="80" cy="51.5" r="3.2" fill="#86efac" stroke="#ecfdf5" stroke-width="0.8"/>
@@ -912,7 +713,7 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
       </svg>`;
     }
     if (defId === 'lucia') {
-      return `<svg class="c-portrait-big" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 160" preserveAspectRatio="xMidYMid slice">
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 160" preserveAspectRatio="xMidYMid slice">
         <defs>
           <linearGradient id="bgLux2" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stop-color="#1e1b4b"/><stop offset="55%" stop-color="#3730a3"/><stop offset="100%" stop-color="#422006"/>
@@ -932,17 +733,14 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
         <path d="M54,98 Q90,84 126,98 L132,160 L48,160 Z" fill="#f8fafc"/>
         <path d="M62,98 L90,136 L118,98" fill="none" stroke="#eab308" stroke-width="4"/>
         <polygon points="90,104 97,118 90,132 83,118" fill="#fef08a" stroke="#eab308" stroke-width="1.2"/>
-        <!-- 얼굴 & 사파이어 눈빛 -->
         <path d="M68,50 Q90,34 112,50 L111,72 Q103,88 90,92 Q77,88 69,72 Z" fill="#fff2e6"/>
         <ellipse cx="79" cy="63.5" rx="3.8" ry="3.4" fill="#1d4ed8"/>
         <ellipse cx="101" cy="63.5" rx="3.8" ry="3.4" fill="#1d4ed8"/>
         <circle cx="77.6" cy="62" r="1.4" fill="#fff"/><circle cx="99.6" cy="62" r="1.4" fill="#fff"/>
         <path d="M84,78 Q90,82.5 96,78" fill="none" stroke="#e11d48" stroke-width="1.8" stroke-linecap="round"/>
-        <!-- 앞머리 + 사파이어 티아라 -->
         <path d="M58,58 Q64,22 90,19 Q116,22 122,58 Q106,36 90,41 Q74,36 58,58 Z" fill="url(#lHair)"/>
         <path d="M74,34 L90,22 L106,34" fill="none" stroke="#facc15" stroke-width="2.4"/>
         <polygon points="90,18 94,25 90,31 86,25" fill="#38bdf8" stroke="#fff" stroke-width="0.9"/>
-        <!-- 황금 수정 지팡이 -->
         <g transform="translate(136,88) rotate(12)">
           <rect x="-3.5" y="-42" width="7" height="118" rx="3" fill="#eab308" stroke="#fef08a" stroke-width="1"/>
           <polygon points="0,-68 14,-46 0,-28 -14,-46" fill="#fef08a" stroke="#fff" stroke-width="1.5"/>
@@ -951,7 +749,7 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
       </svg>`;
     }
     if (defId === 'bella') {
-      return `<svg class="c-portrait-big" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 160" preserveAspectRatio="xMidYMid slice">
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 160" preserveAspectRatio="xMidYMid slice">
         <defs>
           <linearGradient id="bgMF2" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stop-color="#3b0a1a"/><stop offset="55%" stop-color="#7f1d1d"/><stop offset="100%" stop-color="#451a03"/>
@@ -970,18 +768,15 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
         <path d="M62,102 L90,148 L118,102 L128,160 L52,160 Z" fill="#991b1b"/>
         <circle cx="76" cy="126" r="2.6" fill="#facc15"/><circle cx="104" cy="126" r="2.6" fill="#facc15"/>
         <rect x="64" y="102" width="52" height="5" fill="#eab308"/>
-        <!-- 얼굴 & 매혹적인 눈매 -->
         <path d="M68,56 Q90,42 112,56 L111,78 Q103,94 90,98 Q77,94 69,78 Z" fill="#ffebd9"/>
         <ellipse cx="79" cy="69.5" rx="3.5" ry="2.8" fill="#0f766e"/>
         <ellipse cx="101" cy="69.5" rx="3.5" ry="2.8" fill="#0f766e"/>
         <circle cx="77.9" cy="68.3" r="1.2" fill="#fff"/><circle cx="99.9" cy="68.3" r="1.2" fill="#fff"/>
         <path d="M74,64 Q79,61 84,64 M96,64 Q101,61 106,64" fill="none" stroke="#450a0a" stroke-width="2" stroke-linecap="round"/>
         <path d="M84,84 Q92,88.5 98,83" fill="none" stroke="#be123c" stroke-width="2" stroke-linecap="round"/>
-        <!-- 삼각모 & 깃털 -->
         <path d="M114,32 Q144,8 158,36 Q136,38 118,46 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
         <path d="M26,54 Q90,2 154,54 Q90,40 26,54 Z" fill="#450a0a" stroke="#facc15" stroke-width="2.6"/>
         <circle cx="90" cy="34" r="5" fill="#facc15"/>
-        <!-- 쌍권총 -->
         <g transform="translate(36,122) rotate(-18)">
           <rect x="-12" y="-6" width="32" height="9" rx="2" fill="#e2e8f0" stroke="#475569" stroke-width="1"/>
           <rect x="-14" y="1" width="12" height="16" rx="2" fill="#92400e"/>
@@ -994,8 +789,7 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
         </g>
       </svg>`;
     }
-    // sera
-    return `<svg class="c-portrait-big" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 160" preserveAspectRatio="xMidYMid slice">
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 160" preserveAspectRatio="xMidYMid slice">
       <defs>
         <linearGradient id="bgSera2" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stop-color="#2e1065"/><stop offset="55%" stop-color="#701a75"/><stop offset="100%" stop-color="#1e1b4b"/>
@@ -1012,13 +806,11 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
       <path d="M56,100 Q90,86 124,100 L132,150 L48,150 Z" fill="#f5d0fe" stroke="#f472b6" stroke-width="2"/>
       <path d="M68,100 L90,124 L112,100" fill="none" stroke="#38bdf8" stroke-width="2.5"/>
       <rect x="81" y="90" width="18" height="4" rx="2" fill="#e2e8f0"/>
-      <!-- 얼굴 & 반짝이는 눈빛 -->
       <path d="M68,50 Q90,34 112,50 L111,72 Q103,87 90,91 Q77,87 69,72 Z" fill="#ffedf6"/>
       <ellipse cx="79" cy="63.5" rx="3.8" ry="3.4" fill="#6b21a8"/>
       <ellipse cx="101" cy="63.5" rx="3.8" ry="3.4" fill="#6b21a8"/>
       <circle cx="77.6" cy="62" r="1.4" fill="#fff"/><circle cx="99.6" cy="62" r="1.4" fill="#fff"/>
       <path d="M84,78 Q90,82 96,78" fill="none" stroke="#db2777" stroke-width="1.8" stroke-linecap="round"/>
-      <!-- 앞머리 + 별 머리핀 -->
       <path d="M58,56 Q66,22 90,18 Q114,22 122,56 Q104,35 90,40 Q76,35 58,56 Z" fill="#f9a8d4"/>
       <polygon points="112,34 116,44 126,45 118,51 120,61 112,56 104,61 106,51 98,45 108,44" fill="#38bdf8" stroke="#fff" stroke-width="1"/>
       <g transform="translate(136,112) rotate(-14)">
@@ -1028,21 +820,26 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
     </svg>`;
   }
 
-  // Pre-render portrait SVGs into Image objects for 60fps canvas & minimap drawing
+  const CHAMP_PORTRAIT_URLS = {};
   const CHAMP_PORTRAIT_IMAGES = {};
   Object.keys(CHAMP_DEFS).forEach(id => {
+    const dataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(getChampionPortraitSVG(id));
+    CHAMP_PORTRAIT_URLS[id] = dataUrl;
     const img = new Image();
-    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(getChampionPortraitSVG(id));
+    img.src = dataUrl;
     CHAMP_PORTRAIT_IMAGES[id] = img;
     const cardWrap = document.querySelector(`.champ-card[data-id="${id}"] .c-art-wrap`);
-    if (cardWrap) cardWrap.innerHTML = getChampionPortraitSVG(id);
+    if (cardWrap) {
+      cardWrap.innerHTML = `<img class="c-portrait-big" src="${dataUrl}" alt="${CHAMP_DEFS[id].name}" />`;
+    }
   });
+
   // --- State ---
   let controlMode = 'mouse';
   let selectedChamp = 'gareon';
   let aiLevel = 3;
   let aiChampChoice = 'random';
-  let running = false, gameOver = false, shopOpen = false;
+  let running = false, gameOver = false, shopOpen = false, idModalOpen = false;
   let elapsed = 0, waveTimer = 2, relicTimer = 18;
   let blueKills = 0, redKills = 0, playerDeaths = 0, playerCs = 0;
   let cam = { x: P0.x, y: P0.y };
@@ -1063,185 +860,194 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
     toastTimer = setTimeout(() => el.classList.add('hidden'), duration);
   }
 
-  // --- Firebase Auth + Firestore (계정별 챔피언 1종 무료 획득) ---
-  const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-  let firebaseReady = false;
-  let auth = null;
-  let db = null;
-  let currentUser = null;
-  let ownedChamps = ['gareon']; // 게스트 기본 체험 챔피언
-  let hasClaimedFree = false;
-  const DEFAULT_AVATAR = 'https://placehold.co/32x32/1e293b/ffffff?text=U';
+  // --- Local Account & ID System (Firebase 없이 깔끔하게 로컬 저장) ---
+  const PROFILE_KEY = 'lol_singlelane_profile_v3';
+  const LEGACY_DEMO_KEY = 'lol_singlelane_demo_v2_demo-local-user';
 
-  try {
-    if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-      const firebaseConfig = JSON.parse(__firebase_config);
-      const fbApp = initializeApp(firebaseConfig);
-      auth = getAuth(fbApp);
-      db = getFirestore(fbApp);
-      firebaseReady = true;
-    }
-  } catch (err) {
-    console.warn('Firebase 초기화 생략 (데모/로컬 모드 동작):', err);
-    firebaseReady = false;
+  let profile = {
+    loggedIn: false,
+    userId: '',
+    ownedChamps: [],
+    hasClaimedFree: false
+  };
+  let idModalMode = 'edit'; // 'login' | 'edit'
+
+  function loadProfile() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null');
+      if (saved && typeof saved === 'object') {
+        profile.loggedIn = Boolean(saved.loggedIn);
+        profile.userId = typeof saved.userId === 'string' ? saved.userId.trim().slice(0, 16) : '';
+        profile.ownedChamps = Array.isArray(saved.ownedChamps) ? saved.ownedChamps.filter(id => CHAMP_DEFS[id]) : [];
+        profile.hasClaimedFree = Boolean(saved.hasClaimedFree);
+        return;
+      }
+      // 이전 데모 저장본이 있으면 무료 획득 챔피언 그대로 이어받기
+      const legacy = JSON.parse(localStorage.getItem(LEGACY_DEMO_KEY) || 'null');
+      if (legacy && Array.isArray(legacy.ownedChamps)) {
+        profile.ownedChamps = legacy.ownedChamps.filter(id => CHAMP_DEFS[id]);
+        profile.hasClaimedFree = Boolean(legacy.hasClaimedFree);
+      }
+    } catch {}
   }
 
-  function getDemoStorageKey() {
-    return `lol_singlelane_demo_v2_${currentUser ? currentUser.uid : 'guest'}`;
+  function saveProfile() {
+    try {
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+    } catch {}
   }
 
-  async function loadUserChampionData() {
-    if (!currentUser) {
-      ownedChamps = ['gareon'];
-      hasClaimedFree = false;
-      updateChampCardsUI();
-      updateAuthUI();
+  function getActiveOwnedChamps() {
+    return profile.loggedIn ? profile.ownedChamps : ['gareon'];
+  }
+
+  function getDisplayName() {
+    if (profile.userId) return profile.userId;
+    return profile.loggedIn ? '소환사' : '게스트';
+  }
+
+  function getInitial(name) {
+    const trimmed = (name || '').trim();
+    if (!trimmed) return 'U';
+    return Array.from(trimmed)[0].toUpperCase();
+  }
+
+  function claimFreeChampion(champId) {
+    if (!profile.loggedIn) {
+      openIdModal('login');
+      showToast('먼저 로그인할 아이디를 입력해 줘!');
       return;
     }
-    if (firebaseReady && db) {
-      try {
-        const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'profile', 'champions');
-        const snap = await getDoc(ref);
-        if (snap.exists()) {
-          const data = snap.data();
-          ownedChamps = Array.isArray(data.ownedChamps) && data.ownedChamps.length ? data.ownedChamps.filter(id => CHAMP_DEFS[id]) : [];
-          hasClaimedFree = Boolean(data.hasClaimedFree);
-        } else {
-          ownedChamps = [];
-          hasClaimedFree = false;
-        }
-      } catch (err) {
-        console.warn('Firestore 로드 실패 (로컬 폴백 사용):', err);
-        ownedChamps = [];
-        hasClaimedFree = false;
-      }
-    } else {
-      try {
-        const saved = JSON.parse(localStorage.getItem(getDemoStorageKey()) || 'null');
-        ownedChamps = saved && Array.isArray(saved.ownedChamps) ? saved.ownedChamps.filter(id => CHAMP_DEFS[id]) : [];
-        hasClaimedFree = Boolean(saved && saved.hasClaimedFree);
-      } catch {
-        ownedChamps = [];
-        hasClaimedFree = false;
-      }
-    }
-    if (ownedChamps.length > 0 && !ownedChamps.includes(selectedChamp)) {
-      selectedChamp = ownedChamps[0];
-    }
-    updateChampCardsUI();
-    updateAuthUI();
-  }
-
-  async function claimFreeChampion(champId) {
-    if (!currentUser) {
-      showToast('먼저 Google 계정으로 로그인해 주세요.');
-      return;
-    }
-    if (hasClaimedFree) {
-      showToast('이미 1회 무료 챔피언을 획득했습니다.');
+    if (profile.hasClaimedFree) {
+      showToast('이미 무료 챔피언을 받았어!');
       return;
     }
     const def = CHAMP_DEFS[champId];
     if (!def) return;
 
-    ownedChamps = [champId];
-    hasClaimedFree = true;
+    profile.ownedChamps = [champId];
+    profile.hasClaimedFree = true;
     selectedChamp = champId;
-
-    if (firebaseReady && db) {
-      try {
-        const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'profile', 'champions');
-        await setDoc(ref, {
-          ownedChamps,
-          hasClaimedFree: true,
-          claimedChampId: champId,
-          updatedAt: Date.now()
-        }, { merge: true });
-        showToast(`${def.name} 챔피언을 계정으로 영구 획득했습니다!`);
-      } catch (err) {
-        console.warn('Firestore 저장 실패 (로컬 폴백 저장):', err);
-        try { localStorage.setItem(getDemoStorageKey(), JSON.stringify({ ownedChamps, hasClaimedFree: true })); } catch {}
-        showToast(`${def.name} 획득 완료 (로컬 임시 저장)`);
-      }
-    } else {
-      try { localStorage.setItem(getDemoStorageKey(), JSON.stringify({ ownedChamps, hasClaimedFree: true })); } catch {}
-      showToast(`${def.name} 획득 완료 (데모/로컬 모드 저장)`);
-    }
+    saveProfile();
+    showToast(`${def.name} 챔피언을 무료로 받았어!`);
     beep(880, 0.14, 'sine', 0.08);
     updateChampCardsUI();
     updateAuthUI();
   }
 
-  async function handleGoogleLogin() {
-    if (firebaseReady && auth) {
-      try {
-        const provider = new GoogleAuthProvider();
-        await signInWithPopup(auth, provider);
-        showToast('Google 계정으로 로그인되었습니다!');
-      } catch (err) {
-        console.warn('Google 로그인 실패:', err);
-        showToast('Google 로그인에 실패했거나 취소되었습니다.');
-      }
+  function openIdModal(mode = 'edit') {
+    idModalMode = mode;
+    idModalOpen = true;
+    pressedDirs.clear();
+    if (shopOpen) toggleShop(false);
+
+    const titleEl = document.getElementById('idModalTitle');
+    const descEl = document.getElementById('idModalDesc');
+    const saveBtn = document.getElementById('saveIdBtn');
+    const input = document.getElementById('idInput');
+    const errEl = document.getElementById('idErrorText');
+
+    if (mode === 'login') {
+      titleEl.textContent = '🔑 아이디로 로그인';
+      descEl.textContent = '사용할 아이디(닉네임)를 입력하면 5종 챔피언 중 1종을 무료로 받을 수 있어! (1~16자)';
+      saveBtn.textContent = '로그인';
     } else {
-      currentUser = {
-        uid: 'demo-local-user',
-        displayName: '게스트 플레이어 (데모)',
-        photoURL: DEFAULT_AVATAR
-      };
-      showToast('데모/로컬 모드로 로그인했습니다. (챔피언 1종 무료 획득 가능)');
-      await loadUserChampionData();
+      titleEl.textContent = '✏️ 아이디 변경';
+      descEl.textContent = '게임과 상단 바, 캐릭터 머리 위에 표시될 새 아이디를 입력해 줘. (1~16자)';
+      saveBtn.textContent = '저장';
     }
+    errEl.textContent = '';
+    input.value = profile.userId || '';
+    document.getElementById('idOverlay').classList.remove('hidden');
+    setTimeout(() => { input.focus(); input.select(); }, 20);
   }
 
-  async function handleLogout() {
-    if (firebaseReady && auth && currentUser && currentUser.uid !== 'demo-local-user') {
-      try { await signOut(auth); } catch {}
+  function closeIdModal() {
+    idModalOpen = false;
+    document.getElementById('idOverlay').classList.add('hidden');
+    if (running && !gameOver && !shopOpen) canvas.focus();
+  }
+
+  function submitIdModal() {
+    const input = document.getElementById('idInput');
+    const errEl = document.getElementById('idErrorText');
+    const cleaned = input.value.trim().slice(0, 16);
+    if (!cleaned) {
+      errEl.textContent = '아이디를 1자 이상 입력해 줘!';
+      input.focus();
+      return;
     }
-    currentUser = null;
+
+    const wasLoggedIn = profile.loggedIn;
+    profile.userId = cleaned;
+    if (idModalMode === 'login') {
+      profile.loggedIn = true;
+    }
+    saveProfile();
+
+    if (idModalMode === 'login' && !wasLoggedIn) {
+      if (profile.ownedChamps.length > 0 && !profile.ownedChamps.includes(selectedChamp)) {
+        selectedChamp = profile.ownedChamps[0];
+      }
+      showToast(`${cleaned}(으)로 로그인했어!`);
+    } else {
+      showToast(`아이디를 "${cleaned}"(으)로 바꿨어!`);
+    }
+    beep(660, 0.09, 'sine', 0.06);
+    updateChampCardsUI();
+    updateAuthUI();
+    updateHud();
+    closeIdModal();
+  }
+
+  function handleLogout() {
+    profile.loggedIn = false;
+    saveProfile();
     selectedChamp = 'gareon';
-    await loadUserChampionData();
-    showToast('로그아웃되었습니다. 게스트 체험 모드로 전환됩니다.');
+    updateChampCardsUI();
+    updateAuthUI();
+    updateHud();
+    showToast('로그아웃했어. 게스트 체험 모드로 돌아갔어.');
   }
 
   function updateAuthUI() {
-    const loggedIn = Boolean(currentUser);
-    const displayName = currentUser ? (currentUser.displayName || '소환사') : '';
-    const avatarUrl = (currentUser && currentUser.photoURL) ? currentUser.photoURL : DEFAULT_AVATAR;
+    const loggedIn = profile.loggedIn;
+    const displayName = getDisplayName();
+    const initial = getInitial(displayName);
 
-    ['topGoogleLoginBtn', 'startGoogleLoginBtn'].forEach(id => {
+    ['topLoginBtn', 'startLoginBtn'].forEach(id => {
       document.getElementById(id).classList.toggle('hidden', loggedIn);
     });
     ['topUserInfo', 'startUserInfo', 'topLogoutBtn', 'startLogoutBtn'].forEach(id => {
       document.getElementById(id).classList.toggle('hidden', !loggedIn);
     });
-    if (loggedIn) {
-      document.getElementById('topUserName').textContent = displayName;
-      document.getElementById('startUserName').textContent = displayName;
-      document.getElementById('topUserAvatar').src = avatarUrl;
-      document.getElementById('startUserAvatar').src = avatarUrl;
-    }
+    document.getElementById('topUserName').textContent = displayName;
+    document.getElementById('startUserName').textContent = displayName;
+    document.getElementById('topUserAvatar').textContent = initial;
+    document.getElementById('startUserAvatar').textContent = initial;
 
     const statusEl = document.getElementById('authStatusText');
     const bannerEl = document.getElementById('firstLoginBanner');
-    if (bannerEl) bannerEl.classList.toggle('hidden', !(loggedIn && !hasClaimedFree));
+    if (bannerEl) bannerEl.classList.toggle('hidden', !(loggedIn && !profile.hasClaimedFree));
+
     if (!loggedIn) {
-      statusEl.textContent = firebaseReady
-        ? '게스트 모드: 기본 체험(가레온) 플레이 가능 · Google 로그인 시 1종 무료 영구 획득!'
-        : '데모/로컬 모드 (Firebase 미연결): 로그인 버튼으로 체험 획득을 테스트할 수 있습니다.';
-    } else if (!hasClaimedFree) {
-      statusEl.textContent = '🎁 첫 로그인 완료! 아래 5종 중 원하는 챔피언 1종을 선택해 무료로 받아.';
+      const nickHint = profile.userId ? ` (현재 닉네임: ${profile.userId})` : '';
+      statusEl.textContent = `게스트 모드${nickHint}: 가레온 체험 가능 · 로그인하면 5종 중 1종 무료 획득!`;
+    } else if (!profile.hasClaimedFree) {
+      statusEl.textContent = '🎁 첫 로그인 완료! 아래 5종 중 원하는 챔피언 1종을 골라 무료로 받아.';
     } else {
-      const ownedName = CHAMP_DEFS[ownedChamps[0]] ? CHAMP_DEFS[ownedChamps[0]].name : '';
+      const ownedName = CHAMP_DEFS[profile.ownedChamps[0]] ? CHAMP_DEFS[profile.ownedChamps[0]].name : '';
       statusEl.textContent = `✅ 보유 챔피언: ${ownedName} (1회 무료 획득 완료)`;
     }
   }
 
   function updateChampCardsUI() {
+    const activeOwned = getActiveOwnedChamps();
     document.querySelectorAll('.champ-card').forEach(card => {
       const id = card.dataset.id;
-      const isOwned = ownedChamps.includes(id);
-      const isGuestTrial = !currentUser && id === 'gareon';
-      const canClaim = Boolean(currentUser) && !hasClaimedFree;
+      const isOwned = activeOwned.includes(id);
+      const isGuestTrial = !profile.loggedIn && id === 'gareon';
+      const canClaim = profile.loggedIn && !profile.hasClaimedFree;
       const playable = isOwned || isGuestTrial;
 
       card.classList.toggle('selected', id === selectedChamp);
@@ -1256,7 +1062,7 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
         artWrap.appendChild(row);
       }
       if (row) {
-        if (isOwned && currentUser) {
+        if (profile.loggedIn && isOwned) {
           row.innerHTML = `<span class="status-badge owned">✓ 보유 중</span>`;
         } else if (isGuestTrial) {
           row.innerHTML = `<span class="status-badge trial">체험 가능</span>`;
@@ -1285,33 +1091,43 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
     });
   }
 
-  if (firebaseReady && auth) {
-    onAuthStateChanged(auth, async user => {
-      currentUser = user || null;
-      await loadUserChampionData();
-    });
-  } else {
-    updateChampCardsUI();
-    updateAuthUI();
+  // 초기 프로필 로드
+  loadProfile();
+  if (profile.loggedIn && profile.ownedChamps.length > 0 && !profile.ownedChamps.includes(selectedChamp)) {
+    selectedChamp = profile.ownedChamps[0];
   }
+  updateChampCardsUI();
+  updateAuthUI();
 
   // --- UI Wiring ---
-  document.getElementById('topGoogleLoginBtn').onclick = () => handleGoogleLogin();
-  document.getElementById('startGoogleLoginBtn').onclick = () => handleGoogleLogin();
+  document.getElementById('topLoginBtn').onclick = () => openIdModal('login');
+  document.getElementById('startLoginBtn').onclick = () => openIdModal('login');
+  document.getElementById('topEditIdBtn').onclick = () => openIdModal('edit');
+  document.getElementById('startEditIdBtn').onclick = () => openIdModal('edit');
   document.getElementById('topLogoutBtn').onclick = () => handleLogout();
   document.getElementById('startLogoutBtn').onclick = () => handleLogout();
+
+  document.getElementById('cancelIdBtn').onclick = () => closeIdModal();
+  document.getElementById('saveIdBtn').onclick = () => submitIdModal();
+  document.getElementById('idOverlay').addEventListener('click', e => {
+    if (e.target === e.currentTarget) closeIdModal();
+  });
+  document.getElementById('idInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); submitIdModal(); }
+    else if (e.key === 'Escape') { e.preventDefault(); closeIdModal(); }
+  });
 
   document.querySelectorAll('.champ-card').forEach(card => {
     card.addEventListener('click', () => {
       const id = card.dataset.id;
-      const playable = ownedChamps.includes(id) || (!currentUser && id === 'gareon');
+      const playable = getActiveOwnedChamps().includes(id) || (!profile.loggedIn && id === 'gareon');
       if (!playable) {
-        if (!currentUser) {
-          showToast('Google 로그인 후 5종 중 원하는 챔피언 1종을 무료로 고를 수 있어!');
-        } else if (!hasClaimedFree) {
+        if (!profile.loggedIn) {
+          showToast('로그인하면 5종 중 원하는 챔피언 1종을 무료로 고를 수 있어!');
+        } else if (!profile.hasClaimedFree) {
           selectedChamp = id;
           updateChampCardsUI();
-          showToast(`${CHAMP_DEFS[id].name} 선택됨! 아래 [이 챔피언 무료로 받기] 버튼을 눌러 획득해.`);
+          showToast(`${CHAMP_DEFS[id].name} 선택됨! 아래 [🎁 이 챔피언 무료로 받기] 버튼을 눌러줘.`);
         } else {
           showToast('이미 다른 챔피언을 무료 획득해서 잠겨 있어.');
         }
@@ -1371,13 +1187,13 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
   document.getElementById('restartBtn').onclick = () => startGame();
   document.getElementById('playAgainBtn').onclick = () => startGame();
   document.getElementById('startGameBtn').onclick = () => {
-    const playable = ownedChamps.includes(selectedChamp) || (!currentUser && selectedChamp === 'gareon');
+    const playable = getActiveOwnedChamps().includes(selectedChamp) || (!profile.loggedIn && selectedChamp === 'gareon');
     if (!playable) {
-      if (currentUser && !hasClaimedFree) {
-        showToast('먼저 원하는 챔피언 1종을 [내 챔피언으로 획득하기]로 선택해 주세요!');
+      if (profile.loggedIn && !profile.hasClaimedFree) {
+        showToast('먼저 원하는 챔피언 1종을 [🎁 이 챔피언 무료로 받기] 버튼으로 받아줘!');
         return;
       }
-      selectedChamp = ownedChamps[0] || 'gareon';
+      selectedChamp = getActiveOwnedChamps()[0] || 'gareon';
       updateChampCardsUI();
     }
     document.getElementById('startOverlay').classList.add('hidden');
@@ -1386,7 +1202,7 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
   };
 
   function toggleShop(force) {
-    if (!running || gameOver) return;
+    if (!running || gameOver || idModalOpen) return;
     shopOpen = force !== undefined ? force : !shopOpen;
     document.getElementById('shopOverlay').classList.toggle('hidden', !shopOpen);
     if (shopOpen) {
@@ -1576,8 +1392,8 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
     document.getElementById('padRight').style.display = 'none';
     document.getElementById('endTitle').textContent = win ? '🎉 승리!' : '💀 패배';
     document.getElementById('endDesc').textContent = win
-      ? `AI Lv.${aiLevel} 상대로 넥서스를 파괴했습니다! (${blueKills}/${playerDeaths}/CS ${playerCs})`
-      : `아군 넥서스가 파괴되었습니다. (${blueKills}/${playerDeaths}/CS ${playerCs})`;
+      ? `${getDisplayName()}님이 AI Lv.${aiLevel} 상대로 넥서스를 파괴했어! (${blueKills}/${playerDeaths}/CS ${playerCs})`
+      : `아군 넥서스가 파괴됐어. (${blueKills}/${playerDeaths}/CS ${playerCs})`;
     document.getElementById('endOverlay').classList.remove('hidden');
   }
 
@@ -1617,7 +1433,7 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
   }
 
   function castFlash(hero) {
-    if (!running || gameOver || shopOpen || !hero || !hero.alive || hero.stun > 0 || hero.charm > 0) return;
+    if (!running || gameOver || shopOpen || idModalOpen || !hero || !hero.alive || hero.stun > 0 || hero.charm > 0) return;
     if (hero.flashCd > 0) return;
     const angle = getMoveAngle(hero);
     hero.facing = angle; hero.lastMoveDir = angle; hero.recallTimer = 0;
@@ -1633,7 +1449,7 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
   }
 
   function startRecall(hero) {
-    if (!running || gameOver || shopOpen || !hero || !hero.alive || hero.stun > 0 || hero.charm > 0) return;
+    if (!running || gameOver || shopOpen || idModalOpen || !hero || !hero.alive || hero.stun > 0 || hero.charm > 0) return;
     hero.targetPos = null; hero.targetUnit = null; hero.recallTimer = 3.0;
     addFloatText(hero.x, hero.y - 52, '귀환 중... (3초)', '#38bdf8');
     beep(420, 0.12, 'sine', 0.06);
@@ -1654,7 +1470,6 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
 
     if (hero.defId === 'gareon') {
       if (idx === 0) {
-        // Q 결정타: 이속 상승 + 앞쪽 강타 + 짧은 침묵/스턴(0.8초)
         hero.hasteTimer = Math.max(hero.hasteTimer, 2.2);
         const hx = hero.x + Math.cos(angle) * 58, hy = hero.y + Math.sin(angle) * 58;
         const enemies = getEnemies(hero.team).filter(e => Math.hypot(e.x - hx, e.y - hy) < 110);
@@ -1665,18 +1480,15 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
         burst(hx, hy, '#facc15', 14, 150);
         addFloatText(hero.x, hero.y - 48, '결정타!', '#fde047');
       } else if (idx === 1) {
-        // W 용기: 보호막 + 짧은 피해 감소
         hero.shield += 130 + hero.maxHp * 0.12;
         hero.drTimer = 2.8;
         burst(hero.x, hero.y, '#93c5fd', 14, 110);
         addFloatText(hero.x, hero.y - 48, '용기! (보호막)', '#93c5fd');
       } else if (idx === 2) {
-        // E 심판: 2.8초간 대검 회전 지속 광역 피해
         hero.spinTimer = 2.8;
         hero.spinTick = 0;
         addFloatText(hero.x, hero.y - 48, '심판!', '#facc15');
       } else if (idx === 3) {
-        // R 정의의 심판: 거대 황금 대검 낙하 (잃은 체력 비례 추가 피해)
         const target = findNearestEnemy(hero.x, hero.y, hero.team, 380, true);
         const tx = target ? target.x : hero.x + Math.cos(angle) * 140;
         const ty = target ? target.y : hero.y + Math.sin(angle) * 140;
@@ -1690,7 +1502,6 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
       }
     } else if (hero.defId === 'yian') {
       if (idx === 0) {
-        // Q 일격 필살: 가까운 적에게 돌진/순간이동 다중 타격
         const enemies = getEnemies(hero.team).filter(e => dist(hero, e) < 390).slice(0, 4);
         if (enemies.length) {
           const main = enemies[0];
@@ -1710,18 +1521,15 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
           burst(hero.x, hero.y, '#34d399', 10, 120);
         }
       } else if (idx === 1) {
-        // W 명상: 1.8초 지속 회복 + 보호막
         hero.meditateTimer = 1.8;
         hero.shield += 95 + hero.ap * 0.5;
         hero.targetPos = null;
         addFloatText(hero.x, hero.y - 48, '명상 중...', '#4ade80');
       } else if (idx === 2) {
-        // E 우주류 검술: 4초간 평타 추가 고정 피해
         hero.trueDmgTimer = 4.0;
         addFloatText(hero.x, hero.y - 48, '우주류 검술!', '#a7f3d0');
         burst(hero.x, hero.y, '#4ade80', 10, 90);
       } else if (idx === 3) {
-        // R 최후의 전사: 5초간 이속/공속 대폭 상승
         hero.ultBuffTimer = 5.0;
         hero.hasteTimer = Math.max(hero.hasteTimer, 5.0);
         addFloatText(hero.x, hero.y - 52, '최후의 전사!', '#5eead4');
@@ -1750,7 +1558,6 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
       }
     } else if (hero.defId === 'bella') {
       if (idx === 0) {
-        // Q 한 발에 두 놈: 첫 적중 후 뒤쪽 적에게 튕김
         projectiles.push({
           team: hero.team, owner: hero, x: hero.x, y: hero.y,
           vx: Math.cos(angle) * 690, vy: Math.sin(angle) * 690,
@@ -1758,12 +1565,10 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
           pierce: false, ricochet: true
         });
       } else if (idx === 1) {
-        // W 활보: 3.5초 이속·공속 증가
         hero.hasteTimer = Math.max(hero.hasteTimer, 3.5);
         addFloatText(hero.x, hero.y - 48, '활보!', '#fda4af');
         burst(hero.x, hero.y, '#fb7185', 10, 90);
       } else if (idx === 2) {
-        // E 총알은 비를 타고: 지정 구역 둔화 + 지속 피해
         const n = clampToLane(hero.x + Math.cos(angle) * 300, hero.y + Math.sin(angle) * 300);
         zones.push({
           team: hero.team, owner: hero, x: n.x, y: n.y, r: 96,
@@ -1771,7 +1576,6 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
           color: '#f87171', isRain: true
         });
       } else if (idx === 3) {
-        // R 쌍권총 난사: 부채꼴 황금 탄환 연사
         for (let wave = 0; wave < 4; wave++) {
           setTimeout(() => {
             if (!hero.alive) return;
@@ -1820,7 +1624,7 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
   }
 
   function castPlayerSkill(idx) {
-    if (!running || gameOver || shopOpen || !player || !player.alive) return;
+    if (!running || gameOver || shopOpen || idModalOpen || !player || !player.alive) return;
     castSkill(player, idx, getAimAngle(player));
   }
 
@@ -1847,7 +1651,7 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
     mouseWorld.y = e.clientY - canvas.height / 2 + cam.y;
   });
   canvas.addEventListener('mousedown', e => {
-    if (!running || gameOver || shopOpen || controlMode !== 'mouse') return;
+    if (!running || gameOver || shopOpen || idModalOpen || controlMode !== 'mouse') return;
     if (e.button === 2 && player && player.alive) {
       player.recallTimer = 0;
       const wx = e.clientX - canvas.width / 2 + cam.x;
@@ -1880,7 +1684,7 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
   document.getElementById('slotB').onclick = () => startRecall(player);
   document.getElementById('padAA').addEventListener('pointerdown', e => {
     e.preventDefault();
-    if (!player || !player.alive) return;
+    if (!player || !player.alive || idModalOpen) return;
     const t = findNearestEnemy(player.x, player.y, 'blue', Math.max(player.range + 90, 320), true);
     if (t) { player.targetUnit = t; doBasicAttack(player, t); }
   });
@@ -1891,6 +1695,10 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
     ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right'
   };
   window.addEventListener('keydown', e => {
+    if (idModalOpen) {
+      if (e.code === 'Escape') closeIdModal();
+      return;
+    }
     if (e.code === 'KeyP') { toggleShop(); return; }
     if (e.code === 'Escape' && shopOpen) { toggleShop(false); return; }
     if (DIR_CODES[e.code]) {
@@ -1931,7 +1739,6 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
     h.actionPulse = Math.max(0, h.actionPulse - dt);
     for (let i = 0; i < 4; i++) h.cds[i] = Math.max(0, h.cds[i] - dt);
 
-    // 가레온 E 회전 심판 지속 광역 피해
     if (h.spinTimer > 0) {
       h.spinTimer -= dt;
       h.spinTick -= dt;
@@ -1943,7 +1750,6 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
       }
     }
 
-    // 이안 W 명상 지속 체력 회복
     if (h.meditateTimer > 0) {
       h.meditateTimer -= dt;
       h.hp = Math.min(h.maxHp, h.hp + (h.maxHp * 0.16) * dt);
@@ -2020,7 +1826,7 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
   }
 
   function update(dt) {
-    if (!running || gameOver || shopOpen) return;
+    if (!running || gameOver || shopOpen || idModalOpen) return;
     elapsed += dt; waveTimer -= dt; relicTimer -= dt;
     if (waveTimer <= 0) { spawnWave(); waveTimer = 14; }
     if (relicTimer <= 0) {
@@ -2075,7 +1881,6 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
             player.facing = Math.atan2(dy, dx); player.lastMoveDir = player.facing;
           }
         } else {
-          // 대기(정지) 상태일 때 사거리 내 가장 가까운 적 자동 공격
           const t = findNearestEnemy(player.x, player.y, 'blue', player.range + 20, true);
           if (t && player.aaCd <= 0) doBasicAttack(player, t);
         }
@@ -2229,10 +2034,11 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
     document.getElementById('timer').textContent = `${m}:${s}`;
     document.getElementById('blueKills').textContent = blueKills;
     document.getElementById('redKills').textContent = redKills;
+    document.getElementById('hudPlayerId').textContent = getDisplayName();
     document.getElementById('hudChampName').textContent = `${player.name} Lv.${player.level}`;
     const hudPortrait = document.getElementById('hudPortrait');
     if (hudPortrait && hudPortrait.dataset.champ !== player.defId) {
-      hudPortrait.innerHTML = getChampionPortraitSVG(player.defId);
+      hudPortrait.innerHTML = `<img src="${CHAMP_PORTRAIT_URLS[player.defId]}" alt="${player.name}" />`;
       hudPortrait.dataset.champ = player.defId;
     }
     document.getElementById('hudHpBar').style.width = `${(player.hp / player.maxHp) * 100}%`;
@@ -2336,15 +2142,12 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
     ctx.rotate(pulse * 0.14);
 
     if (h.defId === 'gareon') {
-      // 발걸음(갑옷 부츠)
       ctx.fillStyle = '#1e3a8a'; ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.ellipse(-5 + stride * 0.7, 3 + bob * 0.25, 5.2, 3.6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.ellipse(5 - stride * 0.7, 3 + bob * 0.25, 5.2, 3.6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      // 휘날리는 로열 블루 망토
       const cape = Math.sin(elapsed * 6) * 4;
       ctx.fillStyle = '#1e3a8a'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(-13, -29 + bob); ctx.quadraticCurveTo(-24 - cape, -12 + bob, -23 - cape, 3 + bob); ctx.lineTo(14, 1 + bob); ctx.lineTo(11, -29 + bob); ctx.closePath(); ctx.fill(); ctx.stroke();
-      // 흉갑 + 황금 트림 + 허리띠
       ctx.fillStyle = '#e2e8f0'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.moveTo(-14, 0 + bob); ctx.lineTo(-13, -29 + bob); ctx.lineTo(13, -29 + bob); ctx.lineTo(14, 0 + bob); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#1d4ed8';
@@ -2352,7 +2155,6 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
       ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2; ctx.stroke();
       ctx.fillStyle = '#eab308'; ctx.fillRect(-13, -10 + bob, 26, 3.6);
       ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(0, -8.2 + bob, 2.3, 0, Math.PI * 2); ctx.fill();
-      // 거대한 양쪽 견갑(폴드론) + 하이라이트
       [-1, 1].forEach(side => {
         ctx.fillStyle = '#2563eb';
         ctx.beginPath(); ctx.ellipse(side * 15, -24 + bob, 10, 7.2, side * 0.35, 0, Math.PI * 2); ctx.fill();
@@ -2360,7 +2162,6 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
         ctx.fillStyle = 'rgba(191,219,254,0.45)';
         ctx.beginPath(); ctx.ellipse(side * 14, -26 + bob, 4.5, 2.2, side * 0.35, 0, Math.PI * 2); ctx.fill();
       });
-      // 얼굴 + 뚜렷한 눈빛 + 레이어드 갈색 헤어
       ctx.fillStyle = '#f5cfb0'; ctx.strokeStyle = '#7c4a21'; ctx.lineWidth = 0.8;
       ctx.beginPath(); ctx.arc(0, -37 + bob, 10.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#4a2611';
@@ -2369,7 +2170,6 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
       ctx.beginPath(); ctx.moveTo(-8, -42 + bob); ctx.quadraticCurveTo(0, -50 + bob, 10, -40 + bob); ctx.lineTo(6, -38 + bob); ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#0f172a'; ctx.fillRect(2, -37 + bob, 2.4, 2.4); ctx.fillRect(-5, -37 + bob, 2.4, 2.4);
       ctx.fillStyle = '#fff'; ctx.fillRect(2.3, -36.8 + bob, 0.9, 0.9); ctx.fillRect(-4.7, -36.8 + bob, 0.9, 0.9);
-      // 거대 황금 대검 + 빛나는 룬 라인
       ctx.save();
       ctx.translate(15, -16 + bob);
       ctx.rotate(h.spinTimer > 0 ? elapsed * 18 : (-0.35 + pulse * 0.95));
@@ -2381,33 +2181,27 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
       ctx.fillStyle = '#facc15'; ctx.fillRect(-9.5, -2.5, 19, 4.8);
       ctx.restore();
     } else if (h.defId === 'yian') {
-      // 발걸음(신발)
       ctx.fillStyle = '#134e4a';
       ctx.beginPath(); ctx.ellipse(-5 + stride * 0.85, 3 + bob * 0.25, 4.8, 3.2, 0, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.ellipse(5 - stride * 0.85, 3 + bob * 0.25, 4.8, 3.2, 0, 0, Math.PI * 2); ctx.fill();
-      // 휘날리는 청록 스카프
       const scarf = Math.sin(elapsed * 7.5) * 4.5;
       ctx.strokeStyle = '#0f766e'; ctx.lineWidth = 5; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(-8, -22 + bob); ctx.quadraticCurveTo(-22, -16 + scarf + bob, -29, -4 + scarf + bob); ctx.stroke();
       ctx.strokeStyle = '#2dd4bf'; ctx.lineWidth = 1.6;
       ctx.beginPath(); ctx.moveTo(-8, -22 + bob); ctx.quadraticCurveTo(-22, -16 + scarf + bob, -29, -4 + scarf + bob); ctx.stroke();
-      // 아이오니아 흰/청록 튜닉 + 금테
       ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(-12, 0 + bob); ctx.lineTo(-10, -26 + bob); ctx.lineTo(10, -26 + bob); ctx.lineTo(12, 0 + bob); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#0d9488';
       ctx.beginPath(); ctx.moveTo(-9, -26 + bob); ctx.lineTo(0, -6 + bob); ctx.lineTo(9, -26 + bob); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1.4; ctx.stroke();
-      // 어깨 보호대
       ctx.fillStyle = '#0f766e';
       ctx.beginPath(); ctx.ellipse(-11, -23 + bob, 5, 3.8, -0.3, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.ellipse(11, -23 + bob, 5, 3.8, 0.3, 0, Math.PI * 2); ctx.fill();
-      // 얼굴 + 묶은 흑발
       ctx.fillStyle = '#edc5a8';
       ctx.beginPath(); ctx.arc(0, -35 + bob, 9.8, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#0f172a';
       ctx.beginPath(); ctx.arc(0, -39 + bob, 10.2, Math.PI, 0); ctx.fill();
       ctx.beginPath(); ctx.arc(-2, -49 + bob, 4.6, 0, Math.PI * 2); ctx.fill();
-      // 7렌즈 라임그린 바이저 고글
       ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1.2;
       ctx.fillRect(-9.5, -39 + bob, 20, 8); ctx.strokeRect(-9.5, -39 + bob, 20, 8);
       ctx.fillStyle = '#4ade80';
@@ -2416,7 +2210,6 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
       ctx.beginPath(); ctx.arc(7, -35 + bob, 2, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#fff';
       ctx.beginPath(); ctx.arc(0.4, -35.8 + bob, 0.9, 0, Math.PI * 2); ctx.fill();
-      // 옥빛 에너지 카타나
       ctx.save();
       ctx.translate(12, -16 + bob); ctx.rotate(-0.45 + pulse * 0.9);
       ctx.shadowColor = '#34d399'; ctx.shadowBlur = h.trueDmgTimer > 0 ? 16 : 8;
@@ -2426,18 +2219,14 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
       ctx.fillStyle = '#facc15'; ctx.fillRect(-3, 0, 7, 3);
       ctx.restore();
     } else if (h.defId === 'lucia') {
-      // 발걸음
       ctx.fillStyle = '#1e3a8a';
       ctx.beginPath(); ctx.ellipse(-4 + stride * 0.6, 3 + bob * 0.2, 4.2, 2.8, 0, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.ellipse(4 - stride * 0.6, 3 + bob * 0.2, 4.2, 2.8, 0, 0, Math.PI * 2); ctx.fill();
-      // 데마시아 어깨 망토
       ctx.fillStyle = '#1d4ed8'; ctx.strokeStyle = '#eab308'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(-10, -25 + bob); ctx.lineTo(-21, 1 + bob); ctx.lineTo(15, 1 + bob); ctx.lineTo(10, -25 + bob); ctx.closePath(); ctx.fill(); ctx.stroke();
-      // 흰색·금색 갑주 드레스
       ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(-11, 0 + bob); ctx.lineTo(-9, -25 + bob); ctx.lineTo(9, -25 + bob); ctx.lineTo(11, 0 + bob); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#eab308'; ctx.fillRect(-9, -12 + bob, 18, 3.2);
-      // 금발 포니테일 + 얼굴 + 사파이어 티아라
       ctx.fillStyle = '#facc15';
       ctx.beginPath(); ctx.ellipse(-8, -27 + bob, 7.8, 14.5, 0.35, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#fff2e6';
@@ -2447,7 +2236,6 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
       ctx.fillStyle = '#38bdf8';
       ctx.beginPath(); ctx.moveTo(0, -45 + bob); ctx.lineTo(2.4, -42 + bob); ctx.lineTo(0, -39 + bob); ctx.lineTo(-2.4, -42 + bob); ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#1d4ed8'; ctx.fillRect(2, -35 + bob, 2.2, 2.2); ctx.fillRect(-4.5, -35 + bob, 2.2, 2.2);
-      // 수정 프리즘 지팡이
       ctx.save();
       ctx.translate(15, -14 + bob); ctx.rotate(pulse * 0.45);
       ctx.strokeStyle = '#eab308'; ctx.lineWidth = 3.2;
@@ -2458,30 +2246,24 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(2, -33, 2.8, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     } else if (h.defId === 'bella') {
-      // 발걸음(부츠)
       ctx.fillStyle = '#450a0a';
       ctx.beginPath(); ctx.ellipse(-4.5 + stride * 0.75, 3 + bob * 0.25, 4.4, 3, 0, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.ellipse(4.5 - stride * 0.75, 3 + bob * 0.25, 4.4, 3, 0, 0, Math.PI * 2); ctx.fill();
-      // 풍성한 붉은 웨이브 머리
       ctx.fillStyle = '#b91c1c';
       ctx.beginPath(); ctx.ellipse(-7, -25 + bob, 11.5, 17.5, 0.18, 0, Math.PI * 2); ctx.fill();
-      // 네이비/버건디 해적 코트 + 금단추
       ctx.fillStyle = '#1e293b'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(-13, 0 + bob); ctx.lineTo(-10, -25 + bob); ctx.lineTo(10, -25 + bob); ctx.lineTo(13, 0 + bob); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#991b1b';
       ctx.beginPath(); ctx.moveTo(-7, -24 + bob); ctx.lineTo(0, -4 + bob); ctx.lineTo(7, -24 + bob); ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#facc15'; ctx.fillRect(-10, -11 + bob, 20, 3);
       ctx.beginPath(); ctx.arc(-4, -17 + bob, 1.3, 0, Math.PI * 2); ctx.arc(4, -17 + bob, 1.3, 0, Math.PI * 2); ctx.fill();
-      // 얼굴 + 초록 눈빛
       ctx.fillStyle = '#ffe8d6';
       ctx.beginPath(); ctx.arc(0, -34 + bob, 9.8, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#0f766e'; ctx.fillRect(2, -35 + bob, 2.2, 2.2); ctx.fillRect(-4.5, -35 + bob, 2.2, 2.2);
-      // 해적 삼각모 + 금테 + 흰 깃털
       ctx.fillStyle = '#f8fafc';
       ctx.beginPath(); ctx.moveTo(6, -42 + bob); ctx.quadraticCurveTo(22, -53 + bob, 25, -40 + bob); ctx.lineTo(8, -38 + bob); ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#450a0a'; ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1.8;
       ctx.beginPath(); ctx.moveTo(-17, -37 + bob); ctx.quadraticCurveTo(0, -56 + bob, 17, -37 + bob); ctx.quadraticCurveTo(0, -41 + bob, -17, -37 + bob); ctx.fill(); ctx.stroke();
-      // 쌍권총 (앞/뒤)
       ctx.save();
       ctx.translate(12, -16 + bob); ctx.rotate(pulse * 0.25);
       ctx.fillStyle = '#e2e8f0'; ctx.strokeStyle = '#475569'; ctx.lineWidth = 0.8;
@@ -2498,16 +2280,12 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
       ctx.fillStyle = '#cbd5e1'; ctx.fillRect(0, -2.5, 13.5, 4.2);
       ctx.restore();
     } else if (h.defId === 'sera') {
-      // 등 날개/오라 장식
       ctx.fillStyle = 'rgba(240,171,252,0.62)';
       ctx.beginPath(); ctx.moveTo(-4, -20 + bob); ctx.lineTo(-24, -35 + bob); ctx.lineTo(-16, -12 + bob); ctx.closePath(); ctx.fill();
-      // 핑크-라벤더 투톤 긴 머리
       ctx.fillStyle = '#c084fc';
       ctx.beginPath(); ctx.ellipse(-5, -23 + bob, 11.5, 18.5, 0.15, 0, Math.PI * 2); ctx.fill();
-      // 파스텔톤 무대 의상
       ctx.fillStyle = '#f5d0fe'; ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 1.8;
       ctx.beginPath(); ctx.moveTo(-12, 0 + bob); ctx.lineTo(-8, -24 + bob); ctx.lineTo(8, -24 + bob); ctx.lineTo(12, 0 + bob); ctx.closePath(); ctx.fill(); ctx.stroke();
-      // 얼굴 + 보라 눈빛 + 별 머리핀
       ctx.fillStyle = '#ffedf6';
       ctx.beginPath(); ctx.arc(0, -33 + bob, 9.8, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#f9a8d4';
@@ -2515,7 +2293,6 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
       ctx.fillStyle = '#6b21a8'; ctx.fillRect(2, -34 + bob, 2.2, 2.2); ctx.fillRect(-4.5, -34 + bob, 2.2, 2.2);
       ctx.fillStyle = '#38bdf8'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 0.9;
       ctx.beginPath(); ctx.arc(7, -39 + bob, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      // 마이크
       ctx.save();
       ctx.translate(14, -18 + bob); ctx.rotate(-0.2 + pulse * 0.4);
       ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2.6;
@@ -2530,7 +2307,7 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
     // 상태이상 / 귀환 이펙트
     if (h.charm > 0) {
       ctx.fillStyle = '#f472b6'; ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('♥', 0, -82);
+      ctx.fillText('♥', 0, -102);
     } else if (h.stun > 0) {
       ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.ellipse(0, -58, 16, 6, 0, 0, Math.PI * 2); ctx.stroke();
@@ -2540,7 +2317,7 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
       ctx.beginPath(); ctx.ellipse(0, 6, 31, 14, 0, 0, Math.PI * 2); ctx.stroke();
     }
 
-    // 인게임 캐릭터 머리 위 원형 초상화 배지 + 이름 + 체력바
+    // 인게임 캐릭터 머리 위 원형 초상화 배지 + 플레이어 아이디 + 챔피언명 + 체력바
     const pImg = CHAMP_PORTRAIT_IMAGES[h.defId];
     if (pImg && pImg.complete) {
       ctx.save();
@@ -2555,7 +2332,19 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
       ctx.arc(-36, -68, 13, 0, Math.PI * 2);
       ctx.stroke();
     }
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+    const idTag = h.isPlayer ? getDisplayName() : 'AI';
+    ctx.font = 'bold 10.5px sans-serif';
+    ctx.fillStyle = h.isPlayer ? '#fde047' : '#fda4af';
+    ctx.strokeText(idTag, 6, -86);
+    ctx.fillText(idTag, 6, -86);
+
+    ctx.font = 'bold 11px sans-serif';
+    ctx.fillStyle = '#fff';
+    ctx.strokeText(`${h.name} Lv.${h.level}`, 6, -73);
     ctx.fillText(`${h.name} Lv.${h.level}`, 6, -73);
     drawBar(6, -69, 56, 6, h.hp, h.maxHp, h.shield, h.team === 'blue' ? '#4ade80' : '#f87171');
     ctx.restore();
@@ -2684,7 +2473,6 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
     if (aiHero && aiHero.alive) drawables.push({ y: aiHero.y, fn: () => drawHeroSprite(aiHero) });
     drawables.sort((a, b) => a.y - b.y).forEach(d => d.fn());
 
-    // 가레온 R 거대 황금 대검 낙하 VFX
     skySwords.forEach(sw => {
       const a = clamp(sw.life / sw.maxLife, 0, 1);
       ctx.save();
