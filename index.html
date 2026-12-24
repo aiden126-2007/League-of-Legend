@@ -51,6 +51,11 @@
   }
   .btn:hover { background: rgba(59,130,246,0.42); }
   .btn.gold { background: rgba(245,197,66,0.2); border-color: rgba(245,197,66,0.5); color: #ffe07d; }
+  .btn.has-reward {
+    background: linear-gradient(90deg, rgba(245,158,11,0.38), rgba(234,179,8,0.28));
+    border-color: #fde047; color: #fef08a; font-weight: 800;
+    box-shadow: 0 0 12px rgba(250,204,21,0.45);
+  }
   select.pill { background: #14203f; }
 
   /* Minimap */
@@ -252,6 +257,43 @@
     font-size: 11.5px; font-weight: 800; cursor: pointer; margin-top: auto;
   }
   .claim-btn:hover { filter: brightness(1.08); }
+
+  /* Victory Reward Box */
+  .reward-box {
+    margin: 14px 0 6px; padding: 14px; border-radius: 14px;
+    background: linear-gradient(135deg, rgba(245,158,11,0.18), rgba(59,130,246,0.16));
+    border: 1.5px solid rgba(250,204,21,0.7);
+    text-align: center;
+  }
+  .reward-title { font-size: 15px; font-weight: 900; color: #fef08a; margin-bottom: 6px; }
+  .reward-desc { font-size: 12.5px; color: #dbeafe; margin-bottom: 10px; line-height: 1.45; }
+  .reward-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(122px, 1fr));
+    gap: 10px; margin-top: 8px;
+  }
+  .reward-card {
+    background: rgba(15,23,42,0.85); border: 1.5px solid rgba(250,204,21,0.65);
+    border-radius: 12px; padding: 8px; display: flex; flex-direction: column;
+    gap: 5px; cursor: pointer; transition: transform 0.14s ease, border-color 0.14s ease;
+  }
+  .reward-card:hover { transform: translateY(-2px); border-color: #fef08a; }
+  .reward-card img {
+    width: 100%; height: 92px; object-fit: cover; border-radius: 8px;
+    border: 1px solid rgba(148,184,255,0.28);
+  }
+  .reward-card .r-name { font-size: 13.5px; font-weight: 800; color: #f8fafc; }
+  .reward-card .r-role { font-size: 10.5px; color: #9eb8f0; }
+
+  .end-actions {
+    display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap;
+  }
+  .end-actions button { flex: 1; min-width: 140px; margin-top: 0; }
+  .secondary-btn {
+    padding: 12px; border: 1.5px solid var(--border); border-radius: 12px;
+    background: rgba(59,130,246,0.2); color: #eef3ff; font-size: 15px; font-weight: 800; cursor: pointer;
+  }
+  .secondary-btn:hover { background: rgba(59,130,246,0.35); }
+
   .toast-msg {
     position: fixed; top: 62px; left: 50%; transform: translateX(-50%);
     background: rgba(15,23,42,0.95); border: 1px solid #f5c542; color: #fef3c7;
@@ -261,10 +303,13 @@
   .c-stats { font-size: 10.5px; color: #dbeafe; background: rgba(0,0,0,0.28); padding: 4px 6px; border-radius: 7px; text-align: center; }
   .champ-card ul { margin: 0; padding-left: 15px; font-size: 10.5px; color: #c7d5f5; line-height: 1.45; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .start-actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
   .start-btn {
     margin-top: 16px; width: 100%; padding: 12px; border: none; border-radius: 12px;
     background: linear-gradient(90deg, #2563eb, #6366f1); color: #fff; font-size: 16px; font-weight: 800; cursor: pointer;
   }
+  .start-actions .start-btn { flex: 2; margin-top: 0; }
+  .start-actions .secondary-btn { flex: 1; min-width: 140px; }
   .shop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 10px; margin-top: 10px; }
   .item-card {
     border: 1px solid var(--border); border-radius: 10px; padding: 10px;
@@ -305,9 +350,11 @@
   <button id="modeMouseTop" class="pill active">우클릭 조작</button>
   <button id="modePadTop" class="pill">패드 조작</button>
   <button id="shopBtn" class="btn gold">상점 (P)</button>
+  <button id="topChampBtn" class="btn">챔피언 선택</button>
   <button id="muteBtn" class="btn">🔊</button>
   <button id="restartBtn" class="btn">다시하기</button>
   <span class="interactive" id="topAuthWrap" style="display:inline-flex;align-items:center;gap:6px;">
+    <button id="topSignupBtn" class="btn-login" style="background:linear-gradient(90deg, #10b981, #34d399);color:#fff;border:none;">📝 회원가입</button>
     <button id="topLoginBtn" class="btn-login">🔑 로그인</button>
     <span id="topUserInfo" class="auth-chip hidden">
       <span id="topUserAvatar" class="auth-avatar">U</span>
@@ -373,17 +420,18 @@
 <div class="overlay" id="startOverlay">
   <div class="modal">
     <h1>⚔️ 리그 오브 단일라인 (칼바람 나락 2.5D)</h1>
-    <p class="sub">팀당 포탑 2개(2800 / 3400 HP)를 모두 파괴해야 <b>무적 넥서스(4200 HP)</b>를 공격할 수 있어.</p>
+    <p class="sub">팀당 포탑 2개(2800 / 3400 HP)를 모두 파괴해야 <b>무적 넥서스(4200 HP)</b>를 공격할 수 있어. <b>한 번 이길 때마다 새 챔피언 1종 추가 해금!</b></p>
 
     <div class="auth-bar" id="startAuthBar">
-      <button id="startLoginBtn" class="btn-login">🔑 아이디로 로그인</button>
+      <button id="startSignupBtn" class="btn-login" style="background:linear-gradient(90deg, #10b981, #34d399);color:#fff;border:none;">📝 회원가입</button>
+      <button id="startLoginBtn" class="btn-login">🔑 로그인</button>
       <span id="startUserInfo" class="auth-chip hidden">
         <span id="startUserAvatar" class="auth-avatar">U</span>
         <span id="startUserName"></span>
       </span>
       <button id="startEditIdBtn" class="btn">✏️ 아이디 변경</button>
       <button id="startLogoutBtn" class="btn hidden">로그아웃</button>
-      <span id="authStatusText" style="color:#9eb2db;font-size:12px;">게스트 모드: 기본 체험 챔피언(가레온) 플레이 가능 · 로그인 시 5종 중 1종 무료 획득!</span>
+      <span id="authStatusText" style="color:#9eb2db;font-size:12px;">게스트 모드: 기본 체험 챔피언(가레온) 플레이 가능 · 로그인 시 5종 중 1종 무료 획득, 1승마다 1종 추가 해금!</span>
     </div>
 
     <div class="section-title">1. 내 챔피언 선택 (5종)</div>
@@ -498,7 +546,10 @@
       <button id="modePadStart" class="pill">패드 조작 (Home/PgUp/End/PgDn · 넘패드 7/9/1/3 · 방향키)</button>
     </div>
 
-    <button class="start-btn" id="startGameBtn">전투 시작</button>
+    <div class="start-actions">
+      <button class="secondary-btn hidden" id="resumeGameBtn">현재 판 계속하기</button>
+      <button class="start-btn" id="startGameBtn">전투 시작</button>
+    </div>
   </div>
 </div>
 
@@ -507,7 +558,10 @@
   <div class="modal" style="max-width:400px;">
     <h1 id="idModalTitle" style="font-size:20px;">✏️ 아이디 변경</h1>
     <p id="idModalDesc" class="sub" style="margin-bottom:10px;">게임과 상단 바에 표시될 내 아이디를 입력해 줘. (1~16자)</p>
-    <input id="idInput" class="id-input" type="text" maxlength="16" placeholder="예: 칼바람고수" autocomplete="off" />
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <input id="idInput" class="id-input" type="text" maxlength="16" placeholder="아이디 (예: 칼바람고수)" autocomplete="off" />
+      <input id="pwInput" class="id-input hidden" type="password" maxlength="20" placeholder="비밀번호" autocomplete="off" />
+    </div>
     <div id="idErrorText" class="id-error"></div>
     <div class="modal-actions">
       <button id="cancelIdBtn" class="btn">취소</button>
@@ -530,10 +584,14 @@
 
 <!-- End Overlay -->
 <div class="overlay hidden" id="endOverlay">
-  <div class="modal" style="max-width:420px;text-align:center;">
+  <div class="modal" id="endModal" style="max-width:660px;text-align:center;">
     <h1 id="endTitle">승리!</h1>
     <p class="sub" id="endDesc">적의 넥서스를 파괴했어.</p>
-    <button class="start-btn" id="playAgainBtn">다시 시작</button>
+    <div id="victoryRewardBox" class="reward-box hidden"></div>
+    <div class="end-actions">
+      <button class="secondary-btn" id="openChampSelectBtn">챔피언 선택</button>
+      <button class="start-btn" id="playAgainBtn">다시 시작</button>
+    </div>
   </div>
 </div>
 
@@ -593,31 +651,32 @@
   // --- Champions (가레온 · 이안 · 루시아 · 벨라 · 세라) ---
   const CHAMP_DEFS = {
     gareon: {
-      id: 'gareon', name: '가레온', color: '#60a5fa',
+      id: 'gareon', name: '가레온', role: '전사 / 탱커', color: '#60a5fa',
       hp: 820, mp: 0, atk: 60, ap: 0, speed: 250, range: 125,
       cd: [6.0, 11.0, 7.5, 34], cost: [0, 0, 0, 0], labels: ['결정타', '용기', '심판', '정의']
     },
     yian: {
-      id: 'yian', name: '이안', color: '#34d399',
+      id: 'yian', name: '이안', role: '암살자 / 전사', color: '#34d399',
       hp: 720, mp: 260, atk: 62, ap: 10, speed: 262, range: 125,
       cd: [7.5, 13.0, 10.0, 32], cost: [45, 35, 0, 80], labels: ['일격', '명상', '우주류', '최후']
     },
     lucia: {
-      id: 'lucia', name: '루시아', color: '#fde047',
+      id: 'lucia', name: '루시아', role: '포킹 마법사', color: '#fde047',
       hp: 620, mp: 480, atk: 42, ap: 34, speed: 238, range: 295,
       cd: [7.5, 8.5, 8.0, 29], cost: [48, 52, 60, 95], labels: ['속박', '보호막', '특이점', '섬광']
     },
     bella: {
-      id: 'bella', name: '벨라', color: '#f87171',
+      id: 'bella', name: '벨라', role: '원거리 딜러', color: '#f87171',
       hp: 640, mp: 380, atk: 56, ap: 18, speed: 252, range: 275,
       cd: [5.0, 10.0, 11.0, 32], cost: [40, 42, 60, 95], labels: ['도탄', '활보', '탄환비', '난사']
     },
     sera: {
-      id: 'sera', name: '세라', color: '#f0abfc',
+      id: 'sera', name: '세라', role: '마법사 / 서포터', color: '#f0abfc',
       hp: 640, mp: 490, atk: 40, ap: 32, speed: 240, range: 290,
       cd: [6.0, 10.5, 9.0, 34], cost: [48, 60, 52, 100], labels: ['고음', '소리굽쇠', '비트드롭', '앙코르']
     }
   };
+  const ALL_CHAMP_IDS = Object.keys(CHAMP_DEFS);
 
   const SHOP_ITEMS = [
     { id: 'sword', name: '롱소드', price: 350, desc: '공격력 +14', apply: p => { p.atk += 14; } },
@@ -628,7 +687,7 @@
     { id: 'rabadon', name: '마법사의 모자', price: 1050, desc: '주문력 +60', apply: p => { p.ap += 60; } }
   ];
 
-  // --- High-Detail Handsome Portrait SVGs (Data URL로 변환해 카드 · HUD · 캔버스 · 미니맵에 공통 반영) ---
+  // --- High-Detail Portrait SVGs ---
   function getChampionPortraitSVG(defId) {
     if (defId === 'gareon') {
       return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 160" preserveAspectRatio="xMidYMid slice">
@@ -822,7 +881,7 @@
 
   const CHAMP_PORTRAIT_URLS = {};
   const CHAMP_PORTRAIT_IMAGES = {};
-  Object.keys(CHAMP_DEFS).forEach(id => {
+  ALL_CHAMP_IDS.forEach(id => {
     const dataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(getChampionPortraitSVG(id));
     CHAMP_PORTRAIT_URLS[id] = dataUrl;
     const img = new Image();
@@ -839,7 +898,8 @@
   let selectedChamp = 'gareon';
   let aiLevel = 3;
   let aiChampChoice = 'random';
-  let running = false, gameOver = false, shopOpen = false, idModalOpen = false;
+  let running = false, gameOver = false, shopOpen = false, idModalOpen = false, startMenuOpen = true;
+  let lastGameWon = false, lastWinEarnedTicket = false, lastUnlockedChampName = '';
   let elapsed = 0, waveTimer = 2, relicTimer = 18;
   let blueKills = 0, redKills = 0, playerDeaths = 0, playerCs = 0;
   let cam = { x: P0.x, y: P0.y };
@@ -851,7 +911,7 @@
 
   // --- Toast Helper ---
   let toastTimer = null;
-  function showToast(msg, duration = 2600) {
+  function showToast(msg, duration = 2800) {
     const el = document.getElementById('toastMsg');
     if (!el) return;
     el.textContent = msg;
@@ -860,17 +920,45 @@
     toastTimer = setTimeout(() => el.classList.add('hidden'), duration);
   }
 
-  // --- Local Account & ID System (Firebase 없이 깔끔하게 로컬 저장) ---
+  // --- Local Account & Win Reward System ---
   const PROFILE_KEY = 'lol_singlelane_profile_v3';
+  const ACCOUNTS_KEY = 'lol_singlelane_accounts_v1';
   const LEGACY_DEMO_KEY = 'lol_singlelane_demo_v2_demo-local-user';
+
+  let accounts = {};
+  try { accounts = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '{}'); } catch {}
 
   let profile = {
     loggedIn: false,
     userId: '',
     ownedChamps: [],
-    hasClaimedFree: false
+    hasClaimedFree: false,
+    wins: 0,
+    unlockTickets: 0
   };
-  let idModalMode = 'edit'; // 'login' | 'edit'
+  let idModalMode = 'edit'; // 'login' | 'edit' | 'signup'
+
+  function getLockedChamps() {
+    return ALL_CHAMP_IDS.filter(id => !profile.ownedChamps.includes(id));
+  }
+
+  function getRemainingTicketCapacity() {
+    const lockedCount = getLockedChamps().length;
+    const pendingFree = profile.hasClaimedFree ? 0 : 1;
+    return Math.max(0, lockedCount - pendingFree - profile.unlockTickets);
+  }
+
+  function sanitizeTickets() {
+    const lockedCount = getLockedChamps().length;
+    const pendingFree = profile.hasClaimedFree ? 0 : 1;
+    const maxTickets = Math.max(0, lockedCount - pendingFree);
+    if (profile.unlockTickets > maxTickets) profile.unlockTickets = maxTickets;
+    if (profile.unlockTickets < 0) profile.unlockTickets = 0;
+  }
+
+  function saveAccounts() {
+    try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts)); } catch {}
+  }
 
   function loadProfile() {
     try {
@@ -878,14 +966,17 @@
       if (saved && typeof saved === 'object') {
         profile.loggedIn = Boolean(saved.loggedIn);
         profile.userId = typeof saved.userId === 'string' ? saved.userId.trim().slice(0, 16) : '';
-        profile.ownedChamps = Array.isArray(saved.ownedChamps) ? saved.ownedChamps.filter(id => CHAMP_DEFS[id]) : [];
+        const list = Array.isArray(saved.ownedChamps) ? saved.ownedChamps.filter(id => CHAMP_DEFS[id]) : [];
+        profile.ownedChamps = Array.from(new Set(list));
         profile.hasClaimedFree = Boolean(saved.hasClaimedFree);
+        profile.wins = Number.isFinite(saved.wins) ? Math.max(0, Math.floor(saved.wins)) : 0;
+        profile.unlockTickets = Number.isFinite(saved.unlockTickets) ? Math.max(0, Math.floor(saved.unlockTickets)) : 0;
+        sanitizeTickets();
         return;
       }
-      // 이전 데모 저장본이 있으면 무료 획득 챔피언 그대로 이어받기
       const legacy = JSON.parse(localStorage.getItem(LEGACY_DEMO_KEY) || 'null');
       if (legacy && Array.isArray(legacy.ownedChamps)) {
-        profile.ownedChamps = legacy.ownedChamps.filter(id => CHAMP_DEFS[id]);
+        profile.ownedChamps = Array.from(new Set(legacy.ownedChamps.filter(id => CHAMP_DEFS[id])));
         profile.hasClaimedFree = Boolean(legacy.hasClaimedFree);
       }
     } catch {}
@@ -893,12 +984,24 @@
 
   function saveProfile() {
     try {
+      if (profile.loggedIn && profile.userId) {
+        if (!accounts[profile.userId]) accounts[profile.userId] = { password: '', ownedChamps: [], hasClaimedFree: false, wins: 0, unlockTickets: 0 };
+        accounts[profile.userId].ownedChamps = profile.ownedChamps;
+        accounts[profile.userId].hasClaimedFree = profile.hasClaimedFree;
+        accounts[profile.userId].wins = profile.wins;
+        accounts[profile.userId].unlockTickets = profile.unlockTickets;
+        saveAccounts();
+      }
       localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
     } catch {}
   }
 
   function getActiveOwnedChamps() {
     return profile.loggedIn ? profile.ownedChamps : ['gareon'];
+  }
+
+  function isChampPlayable(id) {
+    return profile.loggedIn ? profile.ownedChamps.includes(id) : id === 'gareon';
   }
 
   function getDisplayName() {
@@ -912,25 +1015,158 @@
     return Array.from(trimmed)[0].toUpperCase();
   }
 
-  function claimFreeChampion(champId) {
+  function unlockChampion(champId) {
     if (!profile.loggedIn) {
       openIdModal('login');
       showToast('먼저 로그인할 아이디를 입력해 줘!');
-      return;
-    }
-    if (profile.hasClaimedFree) {
-      showToast('이미 무료 챔피언을 받았어!');
-      return;
+      return false;
     }
     const def = CHAMP_DEFS[champId];
-    if (!def) return;
+    if (!def) return false;
+    if (profile.ownedChamps.includes(champId)) {
+      showToast(`${def.name}은(는) 이미 보유 중이야!`);
+      return false;
+    }
 
-    profile.ownedChamps = [champId];
-    profile.hasClaimedFree = true;
-    selectedChamp = champId;
-    saveProfile();
-    showToast(`${def.name} 챔피언을 무료로 받았어!`);
-    beep(880, 0.14, 'sine', 0.08);
+    if (!profile.hasClaimedFree) {
+      profile.ownedChamps = Array.from(new Set([...profile.ownedChamps, champId]));
+      profile.hasClaimedFree = true;
+      selectedChamp = champId;
+      lastUnlockedChampName = def.name;
+      sanitizeTickets();
+      saveProfile();
+      const extraMsg = profile.unlockTickets > 0 ? ` (승리 선택권 ${profile.unlockTickets}장도 바로 사용 가능!)` : '';
+      showToast(`${def.name} 챔피언을 무료로 받았어!${extraMsg}`);
+    } else if (profile.unlockTickets > 0) {
+      profile.ownedChamps.push(champId);
+      profile.unlockTickets = Math.max(0, profile.unlockTickets - 1);
+      selectedChamp = champId;
+      lastUnlockedChampName = def.name;
+      sanitizeTickets();
+      saveProfile();
+      showToast(`🎉 승리 보상으로 ${def.name} 해금! (보유 ${profile.ownedChamps.length}/${ALL_CHAMP_IDS.length})`);
+    } else {
+      showToast('게임에서 1번 승리하면 잠긴 챔피언 1종을 더 해금할 수 있어!');
+      return false;
+    }
+
+    beep(740, 0.1, 'sine', 0.07);
+    setTimeout(() => beep(988, 0.16, 'sine', 0.08), 90);
+    updateChampCardsUI();
+    updateAuthUI();
+    updateEndButtons();
+    if (gameOver && lastGameWon) renderVictoryReward();
+    return true;
+  }
+
+  function updateEndButtons() {
+    const playAgainBtn = document.getElementById('playAgainBtn');
+    if (playAgainBtn) {
+      const ch = CHAMP_DEFS[selectedChamp];
+      playAgainBtn.textContent = (isChampPlayable(selectedChamp) && ch)
+        ? `다시 시작 (${ch.name})`
+        : '다시 시작';
+    }
+  }
+
+  function renderVictoryReward() {
+    const box = document.getElementById('victoryRewardBox');
+    if (!box) return;
+    if (!lastGameWon) {
+      box.classList.add('hidden');
+      box.innerHTML = '';
+      return;
+    }
+
+    box.classList.remove('hidden');
+    const locked = getLockedChamps();
+
+    // 1. 게스트 모드 승리
+    if (!profile.loggedIn) {
+      const title = lastWinEarnedTicket
+        ? '🎁 승리 보상! 챔피언 추가 선택권 +1 적립!'
+        : '🎉 승리 축하해!';
+      const desc = `현재 게스트 모드로 <b>${profile.wins}승</b> 달성!<br>로그인하면 <b>무료 1종 + 승리 선택권 ${profile.unlockTickets}장</b>으로 원하는 챔피언을 바로 받을 수 있어.`;
+      box.innerHTML = `
+        <div class="reward-title">${title}</div>
+        <div class="reward-desc">${desc}</div>
+        <button class="claim-btn" style="max-width:260px;margin:0 auto;" id="endLoginRewardBtn">🔑 로그인하고 챔피언 받기</button>
+      `;
+      const loginBtn = document.getElementById('endLoginRewardBtn');
+      if (loginBtn) loginBtn.onclick = () => openIdModal('login');
+      return;
+    }
+
+    // 2. 로그인 완료 + 첫 무료 선택을 아직 안 한 경우
+    if (!profile.hasClaimedFree && locked.length > 0) {
+      box.innerHTML = `
+        <div class="reward-title">🎁 첫 로그인 무료 챔피언 1종 선택!</div>
+        <div class="reward-desc">먼저 첫 무료 챔피언을 고르면 승리 선택권(<b>${profile.unlockTickets}장</b>)도 이어서 바로 쓸 수 있어.</div>
+        <div class="reward-grid" id="rewardGrid"></div>
+      `;
+      populateRewardGrid(locked, '무료로 받기');
+      return;
+    }
+
+    // 3. 로그인 완료 + 승리 선택권 보유 + 잠긴 챔피언 존재
+    if (profile.unlockTickets > 0 && locked.length > 0) {
+      const unlockedNote = lastUnlockedChampName
+        ? `<b>${lastUnlockedChampName}</b> 해금 완료! `
+        : '';
+      box.innerHTML = `
+        <div class="reward-title">🏆 승리 보상! 추가 챔피언을 1종 골라줘 (선택권 ${profile.unlockTickets}장)</div>
+        <div class="reward-desc">${unlockedNote}현재 <b>${profile.ownedChamps.length}/${ALL_CHAMP_IDS.length}</b> 보유 · 총 <b>${profile.wins}승</b>! 아래 잠긴 챔피언 중 원하는 캐릭터를 클릭해 해금해.</div>
+        <div class="reward-grid" id="rewardGrid"></div>
+      `;
+      populateRewardGrid(locked, '승리 보상으로 해금');
+      return;
+    }
+
+    // 4. 모든 챔피언 해금 완료
+    if (locked.length === 0) {
+      box.innerHTML = `
+        <div class="reward-title">🏆 모든 챔피언(${ALL_CHAMP_IDS.length}/${ALL_CHAMP_IDS.length}) 해금 완료!</div>
+        <div class="reward-desc">${lastUnlockedChampName ? `<b>${lastUnlockedChampName}</b>까지 모두 모았어! ` : ''}총 <b>${profile.wins}승</b> 달성 — 이제 5종 챔피언을 전부 자유롭게 플레이할 수 있어!</div>
+      `;
+      return;
+    }
+
+    // 5. 방금 보상을 받아서 선택권 0장인 상태
+    box.innerHTML = `
+      <div class="reward-title">✅ ${lastUnlockedChampName || '챔피언'} 해금 완료!</div>
+      <div class="reward-desc">현재 <b>${profile.ownedChamps.length}/${ALL_CHAMP_IDS.length}</b> 보유 · 총 <b>${profile.wins}승</b><br>다음 판에서 <b>${lastUnlockedChampName || CHAMP_DEFS[selectedChamp].name}</b>(으)로 바로 플레이하고, 또 이기면 1종을 더 받을 수 있어!</div>
+    `;
+  }
+
+  function populateRewardGrid(ids, btnLabel) {
+    const grid = document.getElementById('rewardGrid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    ids.forEach(id => {
+      const def = CHAMP_DEFS[id];
+      const card = document.createElement('div');
+      card.className = 'reward-card';
+      card.innerHTML = `
+        <img src="${CHAMP_PORTRAIT_URLS[id]}" alt="${def.name}" />
+        <div class="r-name">${def.name}</div>
+        <div class="r-role">${def.role}</div>
+        <button class="claim-btn" type="button">${btnLabel}</button>
+      `;
+      card.onclick = () => unlockChampion(id);
+      grid.appendChild(card);
+    });
+  }
+
+  function openChampSelectModal() {
+    if (shopOpen) toggleShop(false);
+    pressedDirs.clear();
+    startMenuOpen = true;
+    document.getElementById('endOverlay').classList.add('hidden');
+    document.getElementById('startOverlay').classList.remove('hidden');
+    document.getElementById('padLeft').style.display = 'none';
+    document.getElementById('padRight').style.display = 'none';
+    const resumeBtn = document.getElementById('resumeGameBtn');
+    if (resumeBtn) resumeBtn.classList.toggle('hidden', !(running && !gameOver));
     updateChampCardsUI();
     updateAuthUI();
   }
@@ -944,59 +1180,109 @@
     const titleEl = document.getElementById('idModalTitle');
     const descEl = document.getElementById('idModalDesc');
     const saveBtn = document.getElementById('saveIdBtn');
-    const input = document.getElementById('idInput');
+    const idInput = document.getElementById('idInput');
+    const pwInput = document.getElementById('pwInput');
     const errEl = document.getElementById('idErrorText');
 
-    if (mode === 'login') {
-      titleEl.textContent = '🔑 아이디로 로그인';
-      descEl.textContent = '사용할 아이디(닉네임)를 입력하면 5종 챔피언 중 1종을 무료로 받을 수 있어! (1~16자)';
+    pwInput.classList.remove('hidden');
+
+    if (mode === 'signup') {
+      titleEl.textContent = '📝 회원가입';
+      descEl.textContent = '새로 사용할 아이디와 비밀번호를 만들어줘. 가입하면 5종 중 1종이 무료!';
+      saveBtn.textContent = '가입하기';
+      idInput.value = '';
+      pwInput.value = '';
+    } else if (mode === 'login') {
+      titleEl.textContent = '🔑 로그인';
+      descEl.textContent = '가입했던 아이디와 비밀번호를 입력해줘.';
       saveBtn.textContent = '로그인';
+      idInput.value = profile.userId || '';
+      pwInput.value = '';
     } else {
-      titleEl.textContent = '✏️ 아이디 변경';
-      descEl.textContent = '게임과 상단 바, 캐릭터 머리 위에 표시될 새 아이디를 입력해 줘. (1~16자)';
-      saveBtn.textContent = '저장';
+      titleEl.textContent = '✏️ 아이디 변경 (닉네임)';
+      descEl.textContent = '현재 계정의 아이디를 다른 이름으로 변경할 수 있어. (1~16자)';
+      saveBtn.textContent = '변경하기';
+      pwInput.classList.add('hidden');
+      idInput.value = profile.userId || '';
     }
     errEl.textContent = '';
-    input.value = profile.userId || '';
     document.getElementById('idOverlay').classList.remove('hidden');
-    setTimeout(() => { input.focus(); input.select(); }, 20);
+    setTimeout(() => { idInput.focus(); idInput.select(); }, 20);
   }
 
   function closeIdModal() {
     idModalOpen = false;
     document.getElementById('idOverlay').classList.add('hidden');
-    if (running && !gameOver && !shopOpen) canvas.focus();
+    if (running && !gameOver && !shopOpen && !startMenuOpen) canvas.focus();
   }
 
   function submitIdModal() {
-    const input = document.getElementById('idInput');
+    const idInput = document.getElementById('idInput');
+    const pwInput = document.getElementById('pwInput');
     const errEl = document.getElementById('idErrorText');
-    const cleaned = input.value.trim().slice(0, 16);
-    if (!cleaned) {
+    const cleanedId = idInput.value.trim().slice(0, 16);
+    const pw = pwInput.value.trim();
+
+    if (!cleanedId) {
       errEl.textContent = '아이디를 1자 이상 입력해 줘!';
-      input.focus();
+      idInput.focus();
       return;
     }
 
-    const wasLoggedIn = profile.loggedIn;
-    profile.userId = cleaned;
-    if (idModalMode === 'login') {
-      profile.loggedIn = true;
-    }
-    saveProfile();
+    if (idModalMode === 'signup') {
+      if (!pw) { errEl.textContent = '비밀번호를 입력해 줘!'; pwInput.focus(); return; }
+      if (accounts[cleanedId]) { errEl.textContent = '이미 사용 중인 아이디야! 다른 걸로 해줘.'; idInput.focus(); return; }
 
-    if (idModalMode === 'login' && !wasLoggedIn) {
+      // 새 계정 생성 (게스트 시절 승리 기록 연동)
+      accounts[cleanedId] = { password: pw, ownedChamps: [], hasClaimedFree: false, wins: profile.wins || 0, unlockTickets: profile.unlockTickets || 0 };
+      saveAccounts();
+
+      profile.loggedIn = true;
+      profile.userId = cleanedId;
+      profile.ownedChamps = [];
+      profile.hasClaimedFree = false;
+      profile.wins = accounts[cleanedId].wins;
+      profile.unlockTickets = accounts[cleanedId].unlockTickets;
+      saveProfile();
+      showToast(`환영해, ${cleanedId}! 회원가입 완료!`);
+
+    } else if (idModalMode === 'login') {
+      if (!pw) { errEl.textContent = '비밀번호를 입력해 줘!'; pwInput.focus(); return; }
+      if (!accounts[cleanedId]) { errEl.textContent = '가입되지 않은 아이디야! 회원가입을 먼저 해줘.'; idInput.focus(); return; }
+      if (accounts[cleanedId].password !== pw) { errEl.textContent = '비밀번호가 틀렸어!'; pwInput.focus(); return; }
+
+      profile.loggedIn = true;
+      profile.userId = cleanedId;
+      profile.ownedChamps = accounts[cleanedId].ownedChamps || [];
+      profile.hasClaimedFree = accounts[cleanedId].hasClaimedFree || false;
+      profile.wins = accounts[cleanedId].wins || 0;
+      profile.unlockTickets = accounts[cleanedId].unlockTickets || 0;
+      saveProfile();
+
       if (profile.ownedChamps.length > 0 && !profile.ownedChamps.includes(selectedChamp)) {
         selectedChamp = profile.ownedChamps[0];
       }
-      showToast(`${cleaned}(으)로 로그인했어!`);
-    } else {
-      showToast(`아이디를 "${cleaned}"(으)로 바꿨어!`);
+      showToast(`${cleanedId}(으)로 돌아온 걸 환영해!`);
+
+    } else if (idModalMode === 'edit') {
+      if (cleanedId === profile.userId) { closeIdModal(); return; }
+      if (accounts[cleanedId]) { errEl.textContent = '이미 다른 사람이 쓰고 있는 아이디야!'; idInput.focus(); return; }
+
+      // 계정 이름 이전
+      accounts[cleanedId] = accounts[profile.userId] || { password: '', ownedChamps: profile.ownedChamps, hasClaimedFree: profile.hasClaimedFree, wins: profile.wins, unlockTickets: profile.unlockTickets };
+      delete accounts[profile.userId];
+      saveAccounts();
+
+      profile.userId = cleanedId;
+      saveProfile();
+      showToast(`아이디를 "${cleanedId}"(으)로 바꿨어!`);
     }
+
     beep(660, 0.09, 'sine', 0.06);
     updateChampCardsUI();
     updateAuthUI();
     updateHud();
+    if (gameOver && lastGameWon) renderVictoryReward();
     closeIdModal();
   }
 
@@ -1007,6 +1293,7 @@
     updateChampCardsUI();
     updateAuthUI();
     updateHud();
+    if (gameOver && lastGameWon) renderVictoryReward();
     showToast('로그아웃했어. 게스트 체험 모드로 돌아갔어.');
   }
 
@@ -1014,8 +1301,10 @@
     const loggedIn = profile.loggedIn;
     const displayName = getDisplayName();
     const initial = getInitial(displayName);
+    const ownedCount = profile.ownedChamps.length;
+    const lockedCount = getLockedChamps().length;
 
-    ['topLoginBtn', 'startLoginBtn'].forEach(id => {
+    ['topSignupBtn', 'startSignupBtn', 'topLoginBtn', 'startLoginBtn'].forEach(id => {
       document.getElementById(id).classList.toggle('hidden', loggedIn);
     });
     ['topUserInfo', 'startUserInfo', 'topLogoutBtn', 'startLogoutBtn'].forEach(id => {
@@ -1026,33 +1315,67 @@
     document.getElementById('topUserAvatar').textContent = initial;
     document.getElementById('startUserAvatar').textContent = initial;
 
+    // 상단 챔피언 선택 버튼 알림 표시
+    const topChampBtn = document.getElementById('topChampBtn');
+    if (topChampBtn) {
+      const pendingReward = loggedIn && ((!profile.hasClaimedFree && lockedCount > 0) || (profile.unlockTickets > 0 && lockedCount > 0));
+      const badgeCount = loggedIn
+        ? (profile.hasClaimedFree ? profile.unlockTickets : 1 + profile.unlockTickets)
+        : 0;
+      topChampBtn.classList.toggle('has-reward', pendingReward);
+      topChampBtn.textContent = pendingReward ? `🎁 챔피언 선택 (+${badgeCount})` : '챔피언 선택';
+    }
+
     const statusEl = document.getElementById('authStatusText');
     const bannerEl = document.getElementById('firstLoginBanner');
-    if (bannerEl) bannerEl.classList.toggle('hidden', !(loggedIn && !profile.hasClaimedFree));
 
     if (!loggedIn) {
-      const nickHint = profile.userId ? ` (현재 닉네임: ${profile.userId})` : '';
-      statusEl.textContent = `게스트 모드${nickHint}: 가레온 체험 가능 · 로그인하면 5종 중 1종 무료 획득!`;
+      const nickHint = profile.userId ? ` · 닉네임: ${profile.userId}` : '';
+      const winHint = profile.unlockTickets > 0 ? ` · 적립 선택권 ${profile.unlockTickets}장!` : '';
+      statusEl.textContent = `게스트 모드${nickHint} (${profile.wins}승${winHint}): 로그인하면 1종 무료 + 1승마다 1종 추가 해금!`;
+      if (bannerEl) {
+        bannerEl.classList.toggle('hidden', profile.unlockTickets <= 0);
+        if (profile.unlockTickets > 0) {
+          bannerEl.textContent = `🏆 게스트 승리로 선택권 ${profile.unlockTickets}장 적립! 로그인하면 무료 1종 + 승리 보상 ${profile.unlockTickets}종을 바로 받을 수 있어.`;
+        }
+      }
     } else if (!profile.hasClaimedFree) {
-      statusEl.textContent = '🎁 첫 로그인 완료! 아래 5종 중 원하는 챔피언 1종을 골라 무료로 받아.';
+      statusEl.textContent = `🎁 첫 로그인 완료! (${profile.wins}승 · 5종 중 1종 무료 획득, 1승마다 1종 추가!)`;
+      if (bannerEl) {
+        bannerEl.classList.remove('hidden');
+        bannerEl.textContent = '🎁 첫 로그인 혜택! 아래 5종 챔피언 중 마음에 드는 1종을 골라 무료로 받아!' + (profile.unlockTickets > 0 ? ` (승리 선택권 ${profile.unlockTickets}장 대기 중)` : '');
+      }
+    } else if (profile.unlockTickets > 0 && lockedCount > 0) {
+      statusEl.textContent = `🏆 보유 ${ownedCount}/${ALL_CHAMP_IDS.length} · ${profile.wins}승 · 승리 보상 선택권 ${profile.unlockTickets}장 보유!`;
+      if (bannerEl) {
+        bannerEl.classList.remove('hidden');
+        bannerEl.textContent = `🏆 승리 보상! 선택권 ${profile.unlockTickets}장 보유 중 — 아래 잠긴 챔피언 중 원하는 1종을 골라 해금해!`;
+      }
+    } else if (lockedCount === 0) {
+      statusEl.textContent = `🏆 모든 챔피언 보유 완료! (${ownedCount}/${ALL_CHAMP_IDS.length} · 총 ${profile.wins}승)`;
+      if (bannerEl) bannerEl.classList.add('hidden');
     } else {
-      const ownedName = CHAMP_DEFS[profile.ownedChamps[0]] ? CHAMP_DEFS[profile.ownedChamps[0]].name : '';
-      statusEl.textContent = `✅ 보유 챔피언: ${ownedName} (1회 무료 획득 완료)`;
+      const ownedNames = profile.ownedChamps.map(id => CHAMP_DEFS[id] ? CHAMP_DEFS[id].name : '').filter(Boolean).join(', ');
+      statusEl.textContent = `✅ 보유(${ownedCount}/${ALL_CHAMP_IDS.length}): ${ownedNames} · 총 ${profile.wins}승 (1승마다 +1종 해금!)`;
+      if (bannerEl) bannerEl.classList.add('hidden');
     }
   }
 
   function updateChampCardsUI() {
     const activeOwned = getActiveOwnedChamps();
+    const canClaimFree = profile.loggedIn && !profile.hasClaimedFree;
+    const canClaimBonus = profile.loggedIn && profile.hasClaimedFree && profile.unlockTickets > 0;
+
     document.querySelectorAll('.champ-card').forEach(card => {
       const id = card.dataset.id;
       const isOwned = activeOwned.includes(id);
       const isGuestTrial = !profile.loggedIn && id === 'gareon';
-      const canClaim = profile.loggedIn && !profile.hasClaimedFree;
+      const isClaimable = (canClaimFree && !profile.ownedChamps.includes(id)) || (canClaimBonus && !profile.ownedChamps.includes(id));
       const playable = isOwned || isGuestTrial;
 
       card.classList.toggle('selected', id === selectedChamp);
-      card.classList.toggle('locked', !playable && !canClaim);
-      card.classList.toggle('claimable', canClaim);
+      card.classList.toggle('locked', !playable && !isClaimable);
+      card.classList.toggle('claimable', isClaimable);
 
       const artWrap = card.querySelector('.c-art-wrap');
       let row = card.querySelector('.champ-badge-row');
@@ -1066,25 +1389,28 @@
           row.innerHTML = `<span class="status-badge owned">✓ 보유 중</span>`;
         } else if (isGuestTrial) {
           row.innerHTML = `<span class="status-badge trial">체험 가능</span>`;
-        } else if (canClaim) {
+        } else if (canClaimFree) {
           row.innerHTML = `<span class="status-badge claim">무료 선택 가능</span>`;
+        } else if (canClaimBonus && !profile.ownedChamps.includes(id)) {
+          row.innerHTML = `<span class="status-badge claim">🏆 승리로 해금</span>`;
         } else {
-          row.innerHTML = `<span class="status-badge locked">🔒 잠금</span>`;
+          row.innerHTML = `<span class="status-badge locked">🔒 1승 해금</span>`;
         }
       }
 
       let btn = card.querySelector('.claim-btn');
-      if (canClaim) {
+      if (isClaimable) {
         if (!btn) {
           btn = document.createElement('button');
           btn.className = 'claim-btn';
-          btn.textContent = '🎁 이 챔피언 무료로 받기';
+          btn.type = 'button';
           btn.addEventListener('click', e => {
             e.stopPropagation();
-            claimFreeChampion(id);
+            unlockChampion(id);
           });
           card.appendChild(btn);
         }
+        btn.textContent = canClaimFree ? '🎁 이 챔피언 무료로 받기' : '🏆 승리 보상으로 해금하기';
       } else if (btn) {
         btn.remove();
       }
@@ -1100,12 +1426,24 @@
   updateAuthUI();
 
   // --- UI Wiring ---
+  document.getElementById('topSignupBtn').onclick = () => openIdModal('signup');
+  document.getElementById('startSignupBtn').onclick = () => openIdModal('signup');
   document.getElementById('topLoginBtn').onclick = () => openIdModal('login');
   document.getElementById('startLoginBtn').onclick = () => openIdModal('login');
   document.getElementById('topEditIdBtn').onclick = () => openIdModal('edit');
   document.getElementById('startEditIdBtn').onclick = () => openIdModal('edit');
   document.getElementById('topLogoutBtn').onclick = () => handleLogout();
   document.getElementById('startLogoutBtn').onclick = () => handleLogout();
+  document.getElementById('topChampBtn').onclick = () => openChampSelectModal();
+  document.getElementById('openChampSelectBtn').onclick = () => openChampSelectModal();
+
+  document.getElementById('resumeGameBtn').onclick = () => {
+    if (!running || gameOver) return;
+    startMenuOpen = false;
+    document.getElementById('startOverlay').classList.add('hidden');
+    setControlMode(controlMode);
+    canvas.focus();
+  };
 
   document.getElementById('cancelIdBtn').onclick = () => closeIdModal();
   document.getElementById('saveIdBtn').onclick = () => submitIdModal();
@@ -1113,6 +1451,13 @@
     if (e.target === e.currentTarget) closeIdModal();
   });
   document.getElementById('idInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { 
+      if (!document.getElementById('pwInput').classList.contains('hidden')) document.getElementById('pwInput').focus();
+      else submitIdModal();
+    }
+    else if (e.key === 'Escape') { e.preventDefault(); closeIdModal(); }
+  });
+  document.getElementById('pwInput').addEventListener('keydown', e => {
     if (e.key === 'Enter') { e.preventDefault(); submitIdModal(); }
     else if (e.key === 'Escape') { e.preventDefault(); closeIdModal(); }
   });
@@ -1120,21 +1465,26 @@
   document.querySelectorAll('.champ-card').forEach(card => {
     card.addEventListener('click', () => {
       const id = card.dataset.id;
-      const playable = getActiveOwnedChamps().includes(id) || (!profile.loggedIn && id === 'gareon');
+      const playable = isChampPlayable(id);
       if (!playable) {
         if (!profile.loggedIn) {
-          showToast('로그인하면 5종 중 원하는 챔피언 1종을 무료로 고를 수 있어!');
+          showToast('로그인하면 5종 중 1종을 무료로 받고, 1승마다 1종씩 더 열 수 있어!');
         } else if (!profile.hasClaimedFree) {
           selectedChamp = id;
           updateChampCardsUI();
           showToast(`${CHAMP_DEFS[id].name} 선택됨! 아래 [🎁 이 챔피언 무료로 받기] 버튼을 눌러줘.`);
+        } else if (profile.unlockTickets > 0) {
+          selectedChamp = id;
+          updateChampCardsUI();
+          showToast(`${CHAMP_DEFS[id].name} 선택됨! 아래 [🏆 승리 보상으로 해금하기] 버튼을 눌러줘.`);
         } else {
-          showToast('이미 다른 챔피언을 무료 획득해서 잠겨 있어.');
+          showToast(`게임에서 1번 승리하면 잠긴 챔피언을 1종 더 해금할 수 있어! (보유 ${profile.ownedChamps.length}/${ALL_CHAMP_IDS.length})`);
         }
         return;
       }
       selectedChamp = id;
       updateChampCardsUI();
+      updateEndButtons();
     });
   });
 
@@ -1167,7 +1517,7 @@
     controlMode = mode;
     ['modeMouseStart', 'modeMouseTop'].forEach(id => document.getElementById(id).classList.toggle('active', mode === 'mouse'));
     ['modePadStart', 'modePadTop'].forEach(id => document.getElementById(id).classList.toggle('active', mode === 'pad'));
-    const show = mode === 'pad' && running && !gameOver;
+    const show = mode === 'pad' && running && !gameOver && !startMenuOpen;
     document.getElementById('padLeft').style.display = show ? 'flex' : 'none';
     document.getElementById('padRight').style.display = show ? 'flex' : 'none';
     if (mode !== 'pad') pressedDirs.clear();
@@ -1187,22 +1537,25 @@
   document.getElementById('restartBtn').onclick = () => startGame();
   document.getElementById('playAgainBtn').onclick = () => startGame();
   document.getElementById('startGameBtn').onclick = () => {
-    const playable = getActiveOwnedChamps().includes(selectedChamp) || (!profile.loggedIn && selectedChamp === 'gareon');
+    const playable = isChampPlayable(selectedChamp);
     if (!playable) {
       if (profile.loggedIn && !profile.hasClaimedFree) {
         showToast('먼저 원하는 챔피언 1종을 [🎁 이 챔피언 무료로 받기] 버튼으로 받아줘!');
         return;
       }
+      if (profile.loggedIn && profile.unlockTickets > 0) {
+        showToast('선택한 챔피언을 [🏆 승리 보상으로 해금하기] 버튼으로 먼저 해금하거나 보유 챔피언을 골라줘!');
+        return;
+      }
       selectedChamp = getActiveOwnedChamps()[0] || 'gareon';
       updateChampCardsUI();
     }
-    document.getElementById('startOverlay').classList.add('hidden');
     startGame();
     canvas.focus();
   };
 
   function toggleShop(force) {
-    if (!running || gameOver || idModalOpen) return;
+    if (!running || gameOver || idModalOpen || startMenuOpen) return;
     shopOpen = force !== undefined ? force : !shopOpen;
     document.getElementById('shopOverlay').classList.toggle('hidden', !shopOpen);
     if (shopOpen) {
@@ -1267,19 +1620,23 @@
   }
 
   function startGame() {
-    gameOver = false; running = true; shopOpen = false;
+    if (!isChampPlayable(selectedChamp)) {
+      selectedChamp = getActiveOwnedChamps()[0] || 'gareon';
+    }
+    gameOver = false; running = true; shopOpen = false; startMenuOpen = false;
+    lastGameWon = false; lastWinEarnedTicket = false; lastUnlockedChampName = '';
     elapsed = 0; waveTimer = 1.5; relicTimer = 16;
     blueKills = 0; redKills = 0; playerDeaths = 0; playerCs = 0;
     units = []; projectiles = []; zones = []; beams = []; particles = []; relics = []; floatTexts = []; moveMarkers = []; skySwords = [];
     pressedDirs.clear();
 
-    const pool = Object.keys(CHAMP_DEFS);
-    const aiDef = aiChampChoice === 'random' ? pool[Math.floor(Math.random() * pool.length)] : aiChampChoice;
+    const aiDef = aiChampChoice === 'random' ? ALL_CHAMP_IDS[Math.floor(Math.random() * ALL_CHAMP_IDS.length)] : aiChampChoice;
     player = makeHero('blue', selectedChamp, lanePos(0.08), true);
     aiHero = makeHero('red', aiDef, lanePos(0.92), false);
     cam.x = player.x; cam.y = player.y;
     buildStructures();
     buildSkillBar();
+    document.getElementById('startOverlay').classList.add('hidden');
     document.getElementById('endOverlay').classList.add('hidden');
     document.getElementById('shopOverlay').classList.add('hidden');
     setControlMode(controlMode);
@@ -1387,13 +1744,39 @@
   }
 
   function endGame(win) {
+    if (gameOver) return;
     gameOver = true; running = false;
+    lastGameWon = win;
+    lastWinEarnedTicket = false;
+    lastUnlockedChampName = '';
+    pressedDirs.clear();
+
+    if (win) {
+      profile.wins = (profile.wins || 0) + 1;
+      if (getRemainingTicketCapacity() > 0) {
+        profile.unlockTickets += 1;
+        lastWinEarnedTicket = true;
+      }
+      saveProfile();
+      beep(523, 0.12, 'triangle', 0.08);
+      setTimeout(() => beep(659, 0.12, 'triangle', 0.08), 110);
+      setTimeout(() => beep(784, 0.22, 'sine', 0.09), 220);
+      if (lastWinEarnedTicket) {
+        showToast('🎉 승리 보상! 챔피언 선택권 +1장 획득!', 3400);
+      }
+    }
+
     document.getElementById('padLeft').style.display = 'none';
     document.getElementById('padRight').style.display = 'none';
     document.getElementById('endTitle').textContent = win ? '🎉 승리!' : '💀 패배';
     document.getElementById('endDesc').textContent = win
       ? `${getDisplayName()}님이 AI Lv.${aiLevel} 상대로 넥서스를 파괴했어! (${blueKills}/${playerDeaths}/CS ${playerCs})`
       : `아군 넥서스가 파괴됐어. (${blueKills}/${playerDeaths}/CS ${playerCs})`;
+
+    updateChampCardsUI();
+    updateAuthUI();
+    updateEndButtons();
+    renderVictoryReward();
     document.getElementById('endOverlay').classList.remove('hidden');
   }
 
@@ -1433,7 +1816,7 @@
   }
 
   function castFlash(hero) {
-    if (!running || gameOver || shopOpen || idModalOpen || !hero || !hero.alive || hero.stun > 0 || hero.charm > 0) return;
+    if (!running || gameOver || shopOpen || idModalOpen || startMenuOpen || !hero || !hero.alive || hero.stun > 0 || hero.charm > 0) return;
     if (hero.flashCd > 0) return;
     const angle = getMoveAngle(hero);
     hero.facing = angle; hero.lastMoveDir = angle; hero.recallTimer = 0;
@@ -1449,7 +1832,7 @@
   }
 
   function startRecall(hero) {
-    if (!running || gameOver || shopOpen || idModalOpen || !hero || !hero.alive || hero.stun > 0 || hero.charm > 0) return;
+    if (!running || gameOver || shopOpen || idModalOpen || startMenuOpen || !hero || !hero.alive || hero.stun > 0 || hero.charm > 0) return;
     hero.targetPos = null; hero.targetUnit = null; hero.recallTimer = 3.0;
     addFloatText(hero.x, hero.y - 52, '귀환 중... (3초)', '#38bdf8');
     beep(420, 0.12, 'sine', 0.06);
@@ -1624,7 +2007,7 @@
   }
 
   function castPlayerSkill(idx) {
-    if (!running || gameOver || shopOpen || idModalOpen || !player || !player.alive) return;
+    if (!running || gameOver || shopOpen || idModalOpen || startMenuOpen || !player || !player.alive) return;
     castSkill(player, idx, getAimAngle(player));
   }
 
@@ -1651,7 +2034,7 @@
     mouseWorld.y = e.clientY - canvas.height / 2 + cam.y;
   });
   canvas.addEventListener('mousedown', e => {
-    if (!running || gameOver || shopOpen || idModalOpen || controlMode !== 'mouse') return;
+    if (!running || gameOver || shopOpen || idModalOpen || startMenuOpen || controlMode !== 'mouse') return;
     if (e.button === 2 && player && player.alive) {
       player.recallTimer = 0;
       const wx = e.clientX - canvas.width / 2 + cam.x;
@@ -1684,7 +2067,7 @@
   document.getElementById('slotB').onclick = () => startRecall(player);
   document.getElementById('padAA').addEventListener('pointerdown', e => {
     e.preventDefault();
-    if (!player || !player.alive || idModalOpen) return;
+    if (!player || !player.alive || idModalOpen || startMenuOpen) return;
     const t = findNearestEnemy(player.x, player.y, 'blue', Math.max(player.range + 90, 320), true);
     if (t) { player.targetUnit = t; doBasicAttack(player, t); }
   });
@@ -1697,6 +2080,14 @@
   window.addEventListener('keydown', e => {
     if (idModalOpen) {
       if (e.code === 'Escape') closeIdModal();
+      return;
+    }
+    if (startMenuOpen) {
+      if (e.code === 'Escape' && running && !gameOver) {
+        startMenuOpen = false;
+        document.getElementById('startOverlay').classList.add('hidden');
+        setControlMode(controlMode);
+      }
       return;
     }
     if (e.code === 'KeyP') { toggleShop(); return; }
@@ -1826,7 +2217,7 @@
   }
 
   function update(dt) {
-    if (!running || gameOver || shopOpen || idModalOpen) return;
+    if (!running || gameOver || shopOpen || idModalOpen || startMenuOpen) return;
     elapsed += dt; waveTimer -= dt; relicTimer -= dt;
     if (waveTimer <= 0) { spawnWave(); waveTimer = 14; }
     if (relicTimer <= 0) {
@@ -1975,7 +2366,7 @@
     });
     projectiles = projectiles.filter(p => p.life > 0).concat(spawned);
 
-    // Zones (Lucia E auto-detonate, Bella E bullet rain, Sera Q)
+    // Zones
     zones.forEach(z => {
       if (z.flying) {
         const dx = z.targetX - z.x, dy = z.targetY - z.y, d = Math.hypot(dx, dy);
