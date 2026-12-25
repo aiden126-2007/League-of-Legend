@@ -1267,8 +1267,8 @@
   // 비워둬도 브라우저 자체 영구 DB(IndexedDB) + NXC1/.json 백업으로 계정이 그대로 유지돼!
   const MANUAL_FIREBASE_CONFIG = null;
 
-  // 전 챔피언 & 장화 이동속도 배율 (기본 1.0배로 롤백)
-  const MOVE_SPEED_MULT = 1.0;
+  // 전 챔피언 & 장화 이동속도 배율 (맵 길이 8000 축소에 맞춘 0.75배 적용)
+  const MOVE_SPEED_MULT = 0.75;
 
   // 2.5D 대각선 투영 상수 (왼쪽 아래 블루 -> 오른쪽 위 레드)
   const TILT_ANGLE = -0.34;
@@ -3956,7 +3956,7 @@
       this.isMelee = isMelee;
       this.atk = isMelee ? 14 : 24;
       this.range = isMelee ? 110 : 380;
-      this.speed = 2.4; // 미니언 이속
+      this.speed = 1.8; // 맵 축소에 맞춘 미니언 이속 (기존 2.4 -> 1.8)
       this.atkTimer = 0;
       this.goldReward = isMelee ? 21 : 14;
       this.targetBaseX = team === 'blue' ? Game.mapW - 684 : 684;
