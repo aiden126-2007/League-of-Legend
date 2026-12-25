@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>리그 오브 단일라인 - 10종 챔피언 (이동속도 1.25배)</title>
+<title>리그 오브 단일라인 - 10종 챔피언</title>
 <style>
   /* ===== 기본 테마 및 리셋 ===== */
   :root {
@@ -1020,7 +1020,7 @@
   <div class="panel-card modal-sm">
     <h1>⚔️ 리그 오브 단일라인</h1>
     <p class="sub">
-      2.5D 칼바람 나락 대각선 전장 · 10종 챔피언 · 이동속도 <b>1.25배</b> 적용!<br>
+      2.5D 칼바람 나락 대각선 전장 · 10종 챔피언<br>
       계정을 만들어 접속하면 재접속·업데이트 후에도 승리 수와 보유 챔피언이 계속 이어져.
     </p>
     <div id="gateSyncInfo" class="shop-stat-chip" style="margin-bottom:10px;display:inline-block;">저장 방식 확인 중...</div>
@@ -1046,7 +1046,7 @@
     <p class="sub">
       팀당 포탑 2개(<b>2800 / 3400 HP · 절대 판정</b>)를 모두 파괴해야 <b>무적 넥서스(4200 HP)</b>를 공격할 수 있어!<br>
       기본 5종은 <b>가입 시 무료 1종 선택 + 1승마다 1종</b>, 6~10번째 챔피언은 <b>3승 달성 시(1회) 랜덤 3명 중 1택 해금!</b><br>
-      (✨ <b>전 챔피언 &amp; 장화 이동속도 1.25배</b> · <b>루시아 R ×1.6</b> · <b>맵 0.9배 조정</b>)
+      (✨ <b>루시아 R ×1.6</b> · <b>맵 0.9배 조정</b>)
     </p>
 
     <div class="auth-bar">
@@ -1218,7 +1218,7 @@
 <div class="overlay hidden" id="shopModal" style="z-index: 65;">
   <div class="panel-card modal-md">
     <h1>🛒 상점 (P)</h1>
-    <p class="sub">각 능력치별 기본 아이템 1개씩 준비돼 있어! (장화 이속도 <b>1.25배</b> 반영!) 나머지 아이템은 내일 알려주면 바로 추가할게.</p>
+    <p class="sub">각 능력치별 기본 아이템 1개씩 준비돼 있어! 나머지 아이템은 내일 알려주면 바로 추가할게.</p>
     <div class="shop-header-bar">
       <span id="shopGoldText" style="color:#fde047;">보유 골드: 500 G</span>
       <span id="shopSlotText" style="color:#bae6fd;">보유 아이템: 0 / 6</span>
@@ -1267,8 +1267,8 @@
   // 비워둬도 브라우저 자체 영구 DB(IndexedDB) + NXC1/.json 백업으로 계정이 그대로 유지돼!
   const MANUAL_FIREBASE_CONFIG = null;
 
-  // 전 챔피언 & 장화 이동속도 배율 (사용자 요청: 1.25배!)
-  const MOVE_SPEED_MULT = 1.25;
+  // 전 챔피언 & 장화 이동속도 배율 (기본 1.0배로 롤백)
+  const MOVE_SPEED_MULT = 1.0;
 
   // 2.5D 대각선 투영 상수 (왼쪽 아래 블루 -> 오른쪽 위 레드)
   const TILT_ANGLE = -0.34;
@@ -1809,7 +1809,7 @@
     {
       id: 'boots',
       name: '장화', statLabel: '이동 속도', icon: '👢', cost: 300,
-      desc: `이동 속도 +${(1.0 * MOVE_SPEED_MULT).toFixed(2)} (1.25배 적용)`,
+      desc: `이동 속도 +${(1.0 * MOVE_SPEED_MULT).toFixed(2)}`,
       apply: (c) => { c.baseSpeed += 1.0 * MOVE_SPEED_MULT; },
       remove: (c) => { c.baseSpeed = Math.max(2, c.baseSpeed - 1.0 * MOVE_SPEED_MULT); }
     },
